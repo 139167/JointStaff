@@ -1,8 +1,9 @@
-mod engine;
-
 use std::sync::Mutex;
 
-use engine::{build_demo_world, DeterminismReport, RunStatus, SessionView, World};
+use jointstaff_engine::{
+    build_demo_world, step_world as engine_step, DeterminismReport, RunStatus, SessionView,
+    World,
+};
 use tauri::State;
 
 const DEMO_SEED: u64 = 42;
@@ -31,14 +32,14 @@ fn step_world(state: State<'_, AppState>, steps: u32) -> SessionView {
         if world.status == RunStatus::Finished {
             break;
         }
-        engine::step_world(&mut world);
+        engine_step(&mut world);
     }
     world.view()
 }
 
 #[tauri::command]
 fn verify_determinism(steps: u32) -> DeterminismReport {
-    engine::verify_determinism(DEMO_SEED, steps)
+    jointstaff_engine::verify_determinism(DEMO_SEED, steps)
 }
 
 #[cfg_attr(mobile, tauri::mobile_entry_point)]

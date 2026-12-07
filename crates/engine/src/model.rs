@@ -360,7 +360,7 @@ pub struct Event {
 pub struct World {
     pub tick: u32,
     pub seed: u64,
-    pub rng: crate::engine::rng::Rng,
+    pub rng: crate::rng::Rng,
     pub terrain: Vec<Terrain>,
     pub units: Vec<Unit>,
     pub events: Vec<Event>,

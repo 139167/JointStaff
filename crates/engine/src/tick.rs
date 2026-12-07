@@ -572,7 +572,7 @@ fn on_hill((x, y): (i32, i32)) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::engine::model::{
+    use crate::model::{
         Element, EventKind, RunStatus, SubsystemState,
     };
 

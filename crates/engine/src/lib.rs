@@ -1,0 +1,15 @@
+//! JointStaff deterministic adjudication core.
+//!
+//! The core is intentionally free of Tauri, networking, file system and wall
+//! clock access. It consumes a scenario, advances fixed one-minute ticks and
+//! produces events plus a reproducible state hash. The platform layer is
+//! responsible for I/O, plans, collaboration and replay.
+
+pub mod model;
+pub mod rng;
+pub mod scenario;
+pub mod tick;
+
+pub use model::*;
+pub use scenario::build_demo_world;
+pub use tick::{step_world, verify_determinism};

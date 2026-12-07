@@ -53,6 +53,12 @@ npm run tauri build
 ## 4. 代码结构
 
 ```
+crates/engine/              纯 Rust 裁决内核（不依赖 Tauri、网络、文件）
+  src/lib.rs                公开 API
+  src/model.rs              实体、状态、事件、视图、状态哈希
+  src/rng.rs                xoshiro256** 确定性随机数
+  src/scenario.rs           演示想定与初始编成
+  src/tick.rs               裁决流水线与确定性测试
 apps/desktop/
   src/                      React + TypeScript 界面
     App.tsx                 主布局、推演控制、确定性校验
@@ -66,12 +72,6 @@ apps/desktop/
       EventLog.tsx          事件流
   src-tauri/
     src/lib.rs              Tauri 命令：get/reset/step/verify
-    src/engine/
-      mod.rs                模块导出
-      model.rs              实体、状态、事件、视图、状态哈希
-      rng.rs                xoshiro256** 确定性随机数
-      scenario.rs           演示想定与初始编成
-      tick.rs               裁决流水线
 ```
 
 ## 5. 引擎模型

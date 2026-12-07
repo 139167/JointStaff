@@ -24,13 +24,9 @@ macOS 产物在 `src-tauri/target/release/bundle/macos/`。
 ## 结构
 
 ```
-src/                React 界面（地图、编制、清单、事件）
-src-tauri/src/      Rust 侧：Tauri 命令 + engine/
-src-tauri/src/engine/
-  model.rs          实体与状态、视图、状态哈希
-  rng.rs            xoshiro256** 确定性随机数
-  scenario.rs       演示想定
-  tick.rs           裁决流水线与确定性测试
+src/                     React 界面（地图、编制、清单、事件）
+src-tauri/src/lib.rs     Tauri 命令：get/reset/step/verify
+../../crates/engine/     纯 Rust 裁决内核（实体、RNG、想定、流水线、测试）
 ```
 
 ## 当前限制
