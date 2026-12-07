@@ -22,6 +22,7 @@ pub fn step_world(world: &mut World) {
         unit.under_fire = false;
     }
 
+    apply_commands(world);
     movement(world);
     let shots = collect_shots(world);
     apply_shots(world, shots);
@@ -55,6 +56,57 @@ pub fn verify_determinism(seed: u64, steps: u32) -> DeterminismReport {
         steps,
         events_a: a.events.len(),
         events_b: b.events.len(),
+    }
+}
+
+fn apply_commands(world: &mut World) {
+    if world.pending_commands.is_empty() {
+        return;
+    }
+
+    let now = world.tick;
+    let mut due = Vec::new();
+    world.pending_commands.retain(|command| {
+        if command.tick <= now {
+            due.push(command.clone());
+            false
+        } else {
+            true
+        }
+    });
+
+    due.sort_by(|a, b| a.tick.cmp(&b.tick).then_with(|| a.task_id.cmp(&b.task_id)));
+
+    for command in due {
+        let applied = world
+            .units
+            .iter_mut()
+            .find(|unit| unit.id == command.unit_id)
+            .map(|unit| {
+                unit.order = command.order;
+                unit.target = command.target;
+                (
+                    unit.name.clone(),
+                    unit.id.clone(),
+                    command.order,
+                    command.target,
+                )
+            });
+
+        if let Some((name, unit_id, order, (x, y))) = applied {
+            let text = match order {
+                OrderKind::Move => {
+                    format!(
+                        "{name} 受领任务：{}，向 ({x}, {y}) 机动。",
+                        command.task_name
+                    )
+                }
+                OrderKind::Hold => {
+                    format!("{name} 受领任务：{}，就地组织防御。", command.task_name)
+                }
+            };
+            world.push_event(EventKind::Status, text, Some(&unit_id));
+        }
     }
 }
 
@@ -573,6 +625,37 @@ mod tests {
             event.kind,
             EventKind::Damage | EventKind::Destroyed | EventKind::Casualty
         )));
+    }
+
+    #[test]
+    fn scheduled_plan_commands_drive_units() {
+        let mut world = build_demo_world(42);
+        let before = world
+            .units
+            .iter()
+            .find(|unit| unit.id == "blue-1")
+            .map(|unit| (unit.x, unit.y))
+            .expect("blue-1");
+
+        for _ in 0..5 {
+            step_world(&mut world);
+        }
+
+        let after = world
+            .units
+            .iter()
+            .find(|unit| unit.id == "blue-1")
+            .map(|unit| (unit.x, unit.y))
+            .expect("blue-1");
+
+        assert_ne!(before, after, "the compiled plan should move blue-1");
+        assert!(
+            world
+                .events
+                .iter()
+                .any(|event| event.text.contains("受领任务")),
+            "plan commands should be logged as task issuances"
+        );
     }
 
     #[test]

@@ -6,10 +6,12 @@
 //! responsible for I/O, plans, collaboration and replay.
 
 pub mod model;
+pub mod plan;
 pub mod rng;
 pub mod scenario;
 pub mod tick;
 
 pub use model::*;
+pub use plan::{Plan, PlanView, Task, TaskKind, compile, compile_demo, demo_plan};
 pub use scenario::build_demo_world;
 pub use tick::{step_world, verify_determinism};

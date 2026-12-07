@@ -1,6 +1,8 @@
 use serde::Serialize;
 use std::collections::BTreeMap;
 
+use crate::plan::PlanView;
+
 pub const MAP_W: i32 = 30;
 pub const MAP_H: i32 = 20;
 pub const MAX_TICKS: u32 = 120;
@@ -352,6 +354,18 @@ impl Unit {
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct ScheduledCommand {
+    pub tick: u32,
+    pub unit_id: String,
+    pub order: OrderKind,
+    pub target: (i32, i32),
+    pub task_id: String,
+    pub task_name: String,
+    pub plan_version: u32,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct Event {
     pub id: u64,
     pub tick: u32,
@@ -371,6 +385,8 @@ pub struct World {
     pub next_event_id: u64,
     pub hash: String,
     pub status: RunStatus,
+    pub pending_commands: Vec<ScheduledCommand>,
+    pub plan: Option<PlanView>,
 }
 
 impl World {
@@ -401,6 +417,7 @@ impl World {
             hash: self.hash.clone(),
             status: self.status,
             seed: self.seed,
+            plan: self.plan.clone(),
             objective: ObjectiveView {
                 x: OBJECTIVE_X,
                 y: OBJECTIVE_Y,
@@ -413,10 +430,16 @@ impl World {
         use sha2::{Digest, Sha256};
 
         let mut s = String::new();
+        let plan_hash = self
+            .plan
+            .as_ref()
+            .map(|plan| plan.hash.as_str())
+            .unwrap_or("none");
         s.push_str(&format!(
-            "v1|tick={}|status={:?}|rng={:?}|",
+            "v1|tick={}|status={:?}|plan={}|rng={:?}|",
             self.tick,
             self.status,
+            plan_hash,
             self.rng.state()
         ));
 
@@ -471,6 +494,7 @@ pub struct SessionView {
     pub hash: String,
     pub status: RunStatus,
     pub seed: u64,
+    pub plan: Option<PlanView>,
     pub objective: ObjectiveView,
 }
 

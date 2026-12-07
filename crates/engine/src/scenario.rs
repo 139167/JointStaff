@@ -14,6 +14,8 @@ pub fn build_demo_world(seed: u64) -> World {
         next_event_id: 0,
         hash: String::new(),
         status: RunStatus::Ready,
+        pending_commands: Vec::new(),
+        plan: None,
     };
 
     world.push_event(
@@ -30,6 +32,19 @@ pub fn build_demo_world(seed: u64) -> World {
         EventKind::Status,
         "蓝方第 2 机步排从东侧接近，保障分队在后跟进。",
         Some("blue-2"),
+    );
+
+    let compiled = crate::plan::compile_demo(&world);
+    world.plan = Some(compiled.view());
+    world.pending_commands = compiled.commands;
+    world.push_event(
+        EventKind::Status,
+        format!(
+            "计划发布：{} 个任务，{} 处排程冲突。",
+            compiled.total_tasks,
+            compiled.conflicts.len()
+        ),
+        None,
     );
 
     world.hash = world.compute_hash();
