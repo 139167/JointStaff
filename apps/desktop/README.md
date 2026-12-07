@@ -2,7 +2,7 @@
 
 JointStaff 的桌面端原型：Tauri 2 + Rust 确定性裁决内核 + React/TypeScript 界面。
 
-完整项目说明见仓库根目录 [README.md](../../README.md)，实现细节见 [docs/desktop-prototype.md](../../docs/desktop-prototype.md)。
+完整项目说明见仓库根目录 [README.md](../../README.md)，实现细节见 [docs/desktop-prototype.md](../../docs/desktop-prototype.md)，测试说明见 [docs/testing.md](../../docs/testing.md)。
 
 ## 运行
 
@@ -18,6 +18,9 @@ npm run tauri dev
 ```bash
 # 纯内核测试（在仓库根目录）
 cd ../../crates/engine && cargo test --offline
+
+# 界面测试（Vitest + Testing Library）
+npm test
 
 # 前端类型检查与构建
 npm run build

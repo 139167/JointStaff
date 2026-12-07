@@ -84,6 +84,7 @@ npm run tauri dev
 - [docs/architecture.md](docs/architecture.md)：组网、协作、确定性、代码结构
 - [docs/rules-engine.md](docs/rules-engine.md)：无血条实体模型、交火判定、七模块、参数与验证
 - [docs/desktop-prototype.md](docs/desktop-prototype.md)：桌面原型、运行方式、引擎结构与当前限制
+- [docs/testing.md](docs/testing.md)：测试分层、7 个内核测试、5 个界面测试、打包冒烟与手动清单
 
 ## 下一步
 
