@@ -897,3 +897,345 @@ button.ghost {
     height: 150px;
   }
 }
+
+/* ---------------------------------------------------------------- plan tab */
+
+.sidebar-tabs {
+  display: flex;
+  flex: 0 0 auto;
+  border-bottom: 1px solid #1c262f;
+  background: #0f151b;
+}
+
+.sidebar-tabs button {
+  flex: 1;
+  border: 0;
+  border-bottom: 2px solid transparent;
+  border-radius: 0;
+  background: transparent;
+  color: #8b98a5;
+  font-size: 12px;
+  letter-spacing: 0.06em;
+}
+
+.sidebar-tabs button:hover:not(:disabled) {
+  background: #151e26;
+  border-color: transparent;
+  border-bottom-color: #2a3742;
+}
+
+.sidebar-tabs button.active {
+  color: #f2c14e;
+  border-bottom-color: #f2c14e;
+  background: rgba(242, 193, 78, 0.05);
+}
+
+.tab-badge {
+  display: inline-grid;
+  place-items: center;
+  min-width: 15px;
+  height: 15px;
+  margin-left: 5px;
+  padding: 0 4px;
+  border-radius: 8px;
+  background: rgba(232, 93, 93, 0.2);
+  color: #f0a3a3;
+  font: 600 9px/1 "SF Mono", ui-monospace, monospace;
+}
+
+.plan-panel {
+  padding: 12px;
+}
+
+.plan-head {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-head h3 {
+  margin: 0;
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.plan-head p {
+  margin: 4px 0 0;
+}
+
+.plan-hash {
+  color: #62717e;
+  font: 10px/1.4 "SF Mono", ui-monospace, monospace;
+  cursor: help;
+}
+
+.plan-ok {
+  margin: 10px 0;
+  padding: 6px 8px;
+  border: 1px solid rgba(83, 183, 126, 0.28);
+  border-radius: 5px;
+  background: rgba(83, 183, 126, 0.08);
+  color: #9ed9b5;
+  font-size: 10.5px;
+}
+
+.plan-conflicts {
+  margin: 10px 0;
+  padding: 7px 8px;
+  border: 1px solid rgba(232, 93, 93, 0.34);
+  border-radius: 5px;
+  background: rgba(232, 93, 93, 0.08);
+  color: #e7b0b0;
+  font-size: 10.5px;
+}
+
+.plan-conflicts strong {
+  display: block;
+  margin-bottom: 4px;
+  color: #ffc1c1;
+  font-size: 11px;
+}
+
+.plan-conflicts p {
+  margin: 3px 0;
+  line-height: 1.45;
+}
+
+.conflict-kind {
+  display: inline-block;
+  margin-right: 5px;
+  padding: 1px 4px;
+  border-radius: 3px;
+  background: rgba(232, 93, 93, 0.16);
+  color: #f0a3a3;
+  font-size: 9px;
+}
+
+.gantt {
+  margin: 8px 0 10px;
+}
+
+.gantt-scale {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr);
+  gap: 8px;
+  align-items: end;
+  margin-bottom: 4px;
+}
+
+.gantt-scale .gantt-label {
+  color: #65737f;
+  font-size: 9.5px;
+  letter-spacing: 0.04em;
+}
+
+.gantt-scale-track {
+  height: 16px;
+  background: transparent;
+  border-bottom: 1px solid #22303b;
+}
+
+.gantt-tick-label {
+  position: absolute;
+  bottom: 2px;
+  transform: translateX(-50%);
+  color: #5e6d7a;
+  font: 9px/1 "SF Mono", ui-monospace, monospace;
+}
+
+.gantt-row {
+  display: grid;
+  grid-template-columns: 145px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  width: 100%;
+  padding: 4px 0;
+  border: 0;
+  border-radius: 4px;
+  background: transparent;
+  text-align: left;
+}
+
+.gantt-row:hover:not(:disabled),
+.gantt-row.selected {
+  background: rgba(255, 255, 255, 0.035);
+}
+
+.gantt-row.selected .gantt-label strong {
+  color: #ffd166;
+}
+
+.gantt-label {
+  display: flex;
+  flex-direction: column;
+  gap: 1px;
+  min-width: 0;
+}
+
+.gantt-label strong {
+  color: #c6d4df;
+  font-size: 10.5px;
+  font-weight: 500;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gantt-label em {
+  color: #65737f;
+  font-size: 9px;
+  font-style: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.gantt-track {
+  position: relative;
+  height: 18px;
+  border-radius: 3px;
+  background:
+    linear-gradient(90deg, transparent 24.6%, #1e2933 24.6%, #1e2933 25.4%, transparent 25.4%, transparent 49.6%, #1e2933 49.6%, #1e2933 50.4%, transparent 50.4%, transparent 74.6%, #1e2933 74.6%, #1e2933 75.4%, transparent 75.4%),
+    #121a21;
+  overflow: hidden;
+}
+
+.gantt-bar {
+  position: absolute;
+  top: 4px;
+  height: 10px;
+  min-width: 2px;
+  border-radius: 2px;
+  background: #4d9ef0;
+}
+
+.gantt-bar.kind-attack {
+  background: #e85d5d;
+}
+
+.gantt-bar.kind-defend {
+  background: #53b77e;
+}
+
+.gantt-bar.kind-recon {
+  background: #9b7bd4;
+}
+
+.gantt-bar.kind-resupply {
+  background: #f2c14e;
+}
+
+.gantt-bar.kind-hold {
+  background: #5e6d7a;
+}
+
+.gantt-slack {
+  position: absolute;
+  top: 3px;
+  width: 1px;
+  height: 12px;
+  background: rgba(242, 193, 78, 0.55);
+}
+
+.plan-detail {
+  margin-top: 8px;
+  padding: 9px;
+  border: 1px solid #263440;
+  border-radius: 6px;
+  background: #121a21;
+}
+
+.plan-detail header {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.plan-detail h4 {
+  margin: 0;
+  font-size: 12.5px;
+  font-weight: 600;
+}
+
+.plan-detail p {
+  margin: 3px 0 0;
+}
+
+.plan-window {
+  flex: 0 0 auto;
+  padding: 2px 6px;
+  border-radius: 4px;
+  background: rgba(242, 193, 78, 0.12);
+  color: #e5c477;
+  font-size: 9.5px;
+}
+
+.plan-rationale {
+  color: #9fb0be;
+  font-size: 10.5px;
+  line-height: 1.5;
+}
+
+.plan-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  margin-top: 7px;
+  color: #71808d;
+  font-size: 9.5px;
+}
+
+.plan-metrics strong {
+  margin-left: 2px;
+  color: #c6d4df;
+  font: 600 10px/1 "SF Mono", ui-monospace, monospace;
+}
+
+.plan-binding {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px;
+  margin-top: 8px;
+  padding-top: 7px;
+  border-top: 1px dashed #1f2b35;
+}
+
+.binding-title {
+  color: #65737f;
+  font-size: 9.5px;
+}
+
+.binding-chip {
+  padding: 2px 5px;
+  border: 1px solid #2a3742;
+  border-radius: 3px;
+  background: #17222b;
+  color: #93a4b2;
+  font-size: 9px;
+}
+
+.plan-assumptions {
+  margin-top: 10px;
+  padding-top: 8px;
+  border-top: 1px solid #1c262f;
+}
+
+.plan-assumptions h4 {
+  margin: 0 0 5px;
+  color: #8b98a5;
+  font-size: 9.5px;
+  font-weight: 600;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+}
+
+.plan-assumptions ul {
+  margin: 0;
+  padding-left: 16px;
+  color: #71808d;
+  font-size: 10px;
+  line-height: 1.55;
+}

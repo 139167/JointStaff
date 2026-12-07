@@ -25,6 +25,7 @@ const canvasContext = {
   save: noop,
   restore: noop,
   setTransform: noop,
+  setLineDash: noop,
   fillStyle: "",
   strokeStyle: "",
   lineWidth: 1,

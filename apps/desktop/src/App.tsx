@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { getWorld, resetWorld, stepWorld, verifyDeterminism } from "./api";
 import { EventLog } from "./components/EventLog";
 import { MapCanvas, TERRAIN_LEGEND } from "./components/MapCanvas";
+import { PlanPanel } from "./components/PlanPanel";
 import { UnitInspector } from "./components/UnitInspector";
 import { UnitList } from "./components/UnitList";
 import type { DeterminismReport, SessionView } from "./types";
@@ -20,6 +21,7 @@ function App() {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [report, setReport] = useState<DeterminismReport | null>(null);
+  const [sidebarTab, setSidebarTab] = useState<"units" | "plan">("units");
   const busyRef = useRef(false);
 
   useEffect(() => {
@@ -162,6 +164,7 @@ function App() {
             {session ? (
               <MapCanvas
                 session={session}
+                plan={session.plan}
                 selectedUnitId={selectedUnitId}
                 onSelectUnit={setSelectedUnitId}
               />
@@ -190,14 +193,45 @@ function App() {
         </section>
 
         <aside className="sidebar">
-          <UnitList
-            units={session?.units ?? []}
-            selectedUnitId={selectedUnitId}
-            onSelect={setSelectedUnitId}
-          />
-          <div className="sidebar-scroll">
-            <UnitInspector unit={selectedUnit} />
+          <div className="sidebar-tabs">
+            <button
+              type="button"
+              className={sidebarTab === "units" ? "active" : ""}
+              onClick={() => setSidebarTab("units")}
+            >
+              编制
+            </button>
+            <button
+              type="button"
+              className={sidebarTab === "plan" ? "active" : ""}
+              onClick={() => setSidebarTab("plan")}
+            >
+              计划
+              {session?.plan && session.plan.conflicts.length > 0 && (
+                <span className="tab-badge">{session.plan.conflicts.length}</span>
+              )}
+            </button>
           </div>
+
+          {sidebarTab === "units" ? (
+            <>
+              <UnitList
+                units={session?.units ?? []}
+                selectedUnitId={selectedUnitId}
+                onSelect={setSelectedUnitId}
+              />
+              <div className="sidebar-scroll">
+                <UnitInspector unit={selectedUnit} />
+              </div>
+            </>
+          ) : (
+            <div className="sidebar-scroll">
+              <PlanPanel
+                plan={session?.plan ?? null}
+                onSelectUnit={setSelectedUnitId}
+              />
+            </div>
+          )}
         </aside>
       </main>
 
@@ -206,7 +240,7 @@ function App() {
       <footer className="app-footer">
         <span>固定步长 1 分钟 · 种子 {session?.seed ?? 42} · 无血条裁决</span>
         <span className="muted">
-          当前版本：单机营级演示；局域网协作与计划编译在后续里程碑接入。
+          当前版本：单机营级演示；计划已编译为命令表，局域网协作与分支预案在后续里程碑接入。
         </span>
       </footer>
     </div>

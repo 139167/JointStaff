@@ -9,6 +9,7 @@ import type {
   Side,
   SubsystemState,
   Suppression,
+  TaskKind,
 } from "./types";
 
 export const SIDE_LABEL: Record<Side, string> = {
@@ -67,6 +68,15 @@ export const COHESION_LABEL: Record<Cohesion, string> = {
 export const ORDER_LABEL: Record<OrderKind, string> = {
   move: "机动",
   hold: "就地防御",
+};
+
+export const TASK_KIND_LABEL: Record<TaskKind, string> = {
+  move: "机动",
+  attack: "突击",
+  defend: "防御",
+  recon: "侦察",
+  resupply: "补给",
+  hold: "待机",
 };
 
 export const EVENT_LABEL: Record<EventKind, string> = {

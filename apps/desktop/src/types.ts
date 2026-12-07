@@ -92,6 +92,7 @@ export interface SessionView {
   hash: string;
   status: RunStatus;
   seed: number;
+  plan: PlanView | null;
   objective: ObjectiveView;
 }
 
@@ -102,4 +103,55 @@ export interface DeterminismReport {
   steps: number;
   eventsA: number;
   eventsB: number;
+}
+
+export type TaskKind =
+  | "move"
+  | "attack"
+  | "defend"
+  | "recon"
+  | "resupply"
+  | "hold";
+
+export interface PlanPoint {
+  x: number;
+  y: number;
+}
+
+export interface ScheduleEntry {
+  taskId: string;
+  taskName: string;
+  unitId: string;
+  unitName: string;
+  kind: TaskKind;
+  start: number;
+  end: number;
+  duration: number;
+  slack: number | null;
+  distance: number;
+  travelTime: number;
+  fuel: number;
+  binding: string[];
+  rationale: string;
+  dependsOn: string[];
+  objective: PlanPoint | null;
+  route: PlanPoint[];
+}
+
+export interface PlanConflict {
+  kind: string;
+  taskIds: string[];
+  message: string;
+}
+
+export interface PlanView {
+  id: string;
+  version: number;
+  author: string;
+  hash: string;
+  totalTasks: number;
+  scheduledTasks: number;
+  assumptions: string[];
+  entries: ScheduleEntry[];
+  conflicts: PlanConflict[];
 }

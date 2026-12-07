@@ -1,4 +1,10 @@
-import type { DeterminismReport, ElementView, SessionView, UnitView } from "../types";
+import type {
+  DeterminismReport,
+  ElementView,
+  PlanView,
+  SessionView,
+  UnitView,
+} from "../types";
 
 const tank: ElementView = {
   id: "blue-1-e0",
@@ -61,6 +67,63 @@ const redUnit: UnitView = {
   ],
 };
 
+export const demoPlan: PlanView = {
+  id: "demo-plan",
+  version: 1,
+  author: "导调组",
+  hash: "c".repeat(64),
+  totalTasks: 2,
+  scheduledTasks: 2,
+  assumptions: ["红方主阵地仍在 3 号高地及其东侧。"],
+  conflicts: [],
+  entries: [
+    {
+      taskId: "t1",
+      taskName: "向高地东侧机动",
+      unitId: "blue-1",
+      unitName: "蓝方第 1 坦克排",
+      kind: "move",
+      start: 0,
+      end: 30,
+      duration: 30,
+      slack: 30,
+      distance: 20,
+      travelTime: 25,
+      fuel: 40,
+      binding: ["计划最早开始 0", "路线耗时 25 分钟"],
+      rationale: "沿道路隐蔽接近，避免过早暴露。",
+      dependsOn: [],
+      objective: { x: 20, y: 7 },
+      route: [
+        { x: 4, y: 15 },
+        { x: 20, y: 7 },
+      ],
+    },
+    {
+      taskId: "t2",
+      taskName: "夺取 3 号高地",
+      unitId: "blue-1",
+      unitName: "蓝方第 1 坦克排",
+      kind: "attack",
+      start: 35,
+      end: 63,
+      duration: 28,
+      slack: 32,
+      distance: 3,
+      travelTime: 3,
+      fuel: 6,
+      binding: ["前置任务完成 30", "计划最早开始 35"],
+      rationale: "在炮火准备后从东南侧发起冲击。",
+      dependsOn: ["t1"],
+      objective: { x: 22, y: 6 },
+      route: [
+        { x: 20, y: 7 },
+        { x: 22, y: 6 },
+      ],
+    },
+  ],
+};
+
 export const demoSession: SessionView = {
   tick: 0,
   width: 30,
@@ -79,6 +142,7 @@ export const demoSession: SessionView = {
   hash: "a".repeat(64),
   status: "ready",
   seed: 42,
+  plan: demoPlan,
   objective: { x: 22, y: 6, label: "3 号高地" },
 };
 

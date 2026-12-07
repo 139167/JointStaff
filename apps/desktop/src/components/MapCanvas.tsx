@@ -1,9 +1,10 @@
 import { useEffect, useRef, useState } from "react";
 import type { MouseEvent } from "react";
-import type { SessionView, UnitView } from "../types";
+import type { PlanView, SessionView, UnitView } from "../types";
 
 interface Props {
   session: SessionView;
+  plan: PlanView | null;
   selectedUnitId: string | null;
   onSelectUnit: (id: string | null) => void;
 }
@@ -25,7 +26,7 @@ export const TERRAIN_LEGEND = [
 
 const TERRAIN_COLORS = TERRAIN_LEGEND.map((item) => item.color);
 
-export function MapCanvas({ session, selectedUnitId, onSelectUnit }: Props) {
+export function MapCanvas({ session, plan, selectedUnitId, onSelectUnit }: Props) {
   const canvasRef = useRef<HTMLCanvasElement | null>(null);
   const transformRef = useRef<ViewTransform>({ cell: 24, originX: 0, originY: 0 });
   const [resizeToken, setResizeToken] = useState(0);
@@ -60,7 +61,7 @@ export function MapCanvas({ session, selectedUnitId, onSelectUnit }: Props) {
     if (!context) return;
 
     context.setTransform(dpr, 0, 0, dpr, 0, 0);
-    drawMap(context, width, height, session, selectedUnitId, transformRef);
+    drawMap(context, width, height, session, plan, selectedUnitId, transformRef);
   }, [session, selectedUnitId, resizeToken]);
 
   const handleClick = (event: MouseEvent<HTMLCanvasElement>) => {
@@ -98,6 +99,7 @@ function drawMap(
   width: number,
   height: number,
   session: SessionView,
+  plan: PlanView | null,
   selectedUnitId: string | null,
   transformRef: { current: ViewTransform },
 ) {
@@ -154,6 +156,7 @@ function drawMap(
   }
 
   drawObjective(ctx, session, originX, originY, cell);
+  drawPlanRoutes(ctx, session, plan, selectedUnitId, originX, originY, cell);
 
   const ordered = [...session.units].sort((a, b) => {
     if (a.side !== b.side) return a.side === "red" ? -1 : 1;
@@ -167,6 +170,67 @@ function drawMap(
   ctx.strokeStyle = "rgba(220, 232, 240, 0.18)";
   ctx.lineWidth = 1;
   ctx.strokeRect(originX + 0.5, originY + 0.5, mapWidth - 1, mapHeight - 1);
+}
+
+function drawPlanRoutes(
+  ctx: CanvasRenderingContext2D,
+  session: SessionView,
+  plan: PlanView | null,
+  selectedUnitId: string | null,
+  originX: number,
+  originY: number,
+  cell: number,
+) {
+  if (!plan) return;
+
+  const sideByUnit = new Map(session.units.map((unit) => [unit.id, unit.side]));
+  const routes = plan.entries.filter((entry) => entry.route.length > 1);
+
+  for (const selectedPass of [false, true]) {
+    for (const entry of routes) {
+      const selected = entry.unitId === selectedUnitId;
+      if (selected !== selectedPass) continue;
+
+      const side = sideByUnit.get(entry.unitId);
+      ctx.save();
+      ctx.strokeStyle = selected
+        ? "#ffd166"
+        : side === "blue"
+          ? "rgba(77, 158, 240, 0.5)"
+          : "rgba(232, 93, 93, 0.45)";
+      ctx.lineWidth = selected ? 2.5 : 1.5;
+      ctx.setLineDash(selected ? [] : [4, 4]);
+      ctx.beginPath();
+
+      entry.route.forEach((point, index) => {
+        const px = originX + (point.x + 0.5) * cell;
+        const py = originY + (point.y + 0.5) * cell;
+        if (index === 0) {
+          ctx.moveTo(px, py);
+        } else {
+          ctx.lineTo(px, py);
+        }
+      });
+      ctx.stroke();
+      ctx.setLineDash([]);
+
+      const first = entry.route[0];
+      const last = entry.route[entry.route.length - 1];
+      ctx.fillStyle = selected ? "#ffd166" : "rgba(220, 232, 240, 0.5)";
+      for (const point of [first, last]) {
+        ctx.beginPath();
+        ctx.arc(
+          originX + (point.x + 0.5) * cell,
+          originY + (point.y + 0.5) * cell,
+          Math.max(2, cell * 0.08),
+          0,
+          Math.PI * 2,
+        );
+        ctx.fill();
+      }
+      ctx.restore();
+    }
+  }
 }
 
 function decorateTerrain(

@@ -78,6 +78,24 @@ describe("JointStaff desktop shell", () => {
     expect(invokeMock).toHaveBeenCalledWith("verify_determinism", { steps: 60 });
   });
 
+  it("shows the compiled plan, Gantt and schedule explanation", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText("蓝方第 1 坦克排");
+    await user.click(screen.getByRole("button", { name: /计划/ }));
+
+    expect(screen.getByText("作战计划 v1")).toBeInTheDocument();
+    expect(screen.getByText("向高地东侧机动")).toBeInTheDocument();
+
+    await user.click(screen.getByText("夺取 3 号高地"));
+    expect(
+      screen.getByText("在炮火准备后从东南侧发起冲击。"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("前置任务完成 30")).toBeInTheDocument();
+    expect(screen.getByText("计划假设")).toBeInTheDocument();
+  });
+
   it("renders the event log", async () => {
     render(<App />);
 
