@@ -1,0 +1,215 @@
+# -----------------------------------------------------------------------------
+# JointStaff — repository-wide ignore rules
+# Keep generated artifacts, local data, caches and secrets out of git.
+# -----------------------------------------------------------------------------
+
+# --- Operating systems -------------------------------------------------------
+.DS_Store
+.DS_Store?
+._*
+.Spotlight-V100
+.Trashes
+.fseventsd
+Icon?
+Thumbs.db
+Thumbs.db:encryptable
+ehthumbs.db
+desktop.ini
+$RECYCLE.BIN/
+*.lnk
+
+# --- Editors / IDEs ----------------------------------------------------------
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+!.vscode/launch.json
+*.swp
+*.swo
+*~
+.project
+.classpath
+.settings/
+*.sublime-project
+*.sublime-workspace
+
+# --- Node / npm / pnpm / yarn ------------------------------------------------
+node_modules/
+*/node_modules/
+**/node_modules/
+dist/
+dist-ssr/
+build/
+*.tsbuildinfo
+.vite/
+.turbo/
+.parcel-cache/
+.eslintcache
+.stylelintcache
+.npm/
+.yarn/
+.pnp.*
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+*.log
+logs/
+
+# --- Package manager caches (project-local) ---------------------------------
+.cache/
+.pnpm-store/
+.pnpm-cache/
+.npm-cache/
+.yarn-cache/
+
+# --- Rust / Cargo / Tauri ----------------------------------------------------
+target/
+**/target/
+*.rs.bk
+*.rlib
+*.rmeta
+*.pdb
+*.dSYM/
+.rustc_info.json
+src-tauri/gen/schemas/
+src-tauri/gen/android/
+src-tauri/gen/apple/
+src-tauri/.tauri/
+.tauri/
+
+# --- Native build artifacts (C / C++ / Zig / Swift) --------------------------
+*.o
+*.obj
+*.a
+*.lib
+*.so
+*.so.*
+*.dylib
+*.dll
+*.exe
+*.out
+*.app
+*.dmg
+*.pkg
+*.msi
+*.msix
+*.deb
+*.rpm
+*.AppImage
+*.snap
+build-debug/
+build-release/
+cmake-build-*/
+CMakeCache.txt
+CMakeFiles/
+compile_commands.json
+.swiftpm/
+.build/
+DerivedData/
+
+# --- Test / coverage / profiling --------------------------------------------
+coverage/
+.nyc_output/
+lcov-report/
+*.lcov
+*.profraw
+*.profdata
+perf.data*
+.flamegraph/
+
+# --- Local runtime data ------------------------------------------------------
+# Runs, snapshots, event logs, exports and local scenarios are user data.
+data/
+runs/
+snapshots/
+exports/
+recordings/
+*.db
+*.db-journal
+*.db-wal
+*.db-shm
+*.sqlite
+*.sqlite3
+*.ndjson
+*.jsonl
+local/
+*.local.json
+*.local.yaml
+*.local.yml
+
+# --- Secrets / environment ---------------------------------------------------
+.env
+.env.*
+!.env.example
+*.pem
+*.key
+*.p12
+*.pfx
+*.crt
+*.cer
+secrets/
+credentials.json
+service-account.json
+
+# --- Python (offline analysis / training tooling) ---------------------------
+__pycache__/
+*.py[cod]
+*.pyo
+.venv/
+venv/
+env/
+.python-version
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+*.egg-info/
+.eggs/
+htmlcov/
+
+# --- ML models / datasets (large binary assets) -----------------------------
+*.pt
+*.pth
+*.ckpt
+*.onnx
+*.safetensors
+*.h5
+*.pb
+datasets/
+models/
+
+# --- Temporary files ---------------------------------------------------------
+tmp/
+.tmp/
+temp/
+*.tmp
+*.temp
+*.bak
+*.orig
+*.rej
+
+# --- OS-level archives / installers ----------------------------------------
+*.zip
+*.tar
+*.tar.gz
+*.tgz
+*.7z
+*.rar
+# Keep source packages produced intentionally for distribution:
+!release/*.tgz
+!release/*.zip
+
+# --- Tauri generated app bundles --------------------------------------------
+apps/desktop/src-tauri/target/
+apps/desktop/dist/
+
+# --- Explicit exceptions -----------------------------------------------------
+# The macOS "Icon?" rule above matches the lowercase "icons/" directory on
+# case-insensitive filesystems (macOS default). Keep application icons tracked.
+!apps/desktop/src-tauri/icons/
+!apps/desktop/src-tauri/icons/**
