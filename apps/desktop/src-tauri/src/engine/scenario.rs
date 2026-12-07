@@ -1,0 +1,259 @@
+use std::collections::BTreeMap;
+
+use super::model::*;
+use super::rng::Rng;
+
+pub fn build_demo_world(seed: u64) -> World {
+    let mut world = World {
+        tick: 0,
+        seed,
+        rng: Rng::new(seed),
+        terrain: build_terrain(),
+        units: build_units(),
+        events: Vec::new(),
+        next_event_id: 0,
+        hash: String::new(),
+        status: RunStatus::Ready,
+    };
+
+    world.push_event(
+        EventKind::Status,
+        "演习开始：蓝方奉命夺取 3 号高地，红方组织防御。",
+        None,
+    );
+    world.push_event(
+        EventKind::Status,
+        "蓝方第 1 坦克排沿道路向高地机动。",
+        Some("blue-1"),
+    );
+    world.push_event(
+        EventKind::Status,
+        "蓝方第 2 机步排从东侧接近，保障分队在后跟进。",
+        Some("blue-2"),
+    );
+
+    world.hash = world.compute_hash();
+    world
+}
+
+fn build_terrain() -> Vec<Terrain> {
+    let mut cells = vec![Terrain::Plain; (MAP_W * MAP_H) as usize];
+    for y in 0..MAP_H {
+        for x in 0..MAP_W {
+            cells[(y * MAP_W + x) as usize] = classify(x, y);
+        }
+    }
+    cells
+}
+
+fn classify(x: i32, y: i32) -> Terrain {
+    if y == 10 || x == 15 {
+        return Terrain::Road;
+    }
+    if (x - OBJECTIVE_X).abs() <= 2 && (y - OBJECTIVE_Y).abs() <= 2 {
+        return Terrain::Hill;
+    }
+    if x >= 24 && y <= 4 {
+        return Terrain::Forest;
+    }
+    if (18..=20).contains(&x) && (14..=16).contains(&y) {
+        return Terrain::Forest;
+    }
+    if (7..=10).contains(&x) && (12..=15).contains(&y) {
+        return Terrain::Town;
+    }
+    if x <= 2 && (7..=12).contains(&y) {
+        return Terrain::Water;
+    }
+    Terrain::Plain
+}
+
+fn build_units() -> Vec<Unit> {
+    vec![
+        unit(
+            "blue-1",
+            "蓝方第 1 坦克排",
+            Side::Blue,
+            Echelon::Platoon,
+            4,
+            15,
+            OrderKind::Move,
+            (20, 7),
+            &[ElementKind::Tank, ElementKind::Tank, ElementKind::Tank],
+        ),
+        unit(
+            "blue-2",
+            "蓝方第 2 机步排",
+            Side::Blue,
+            Echelon::Platoon,
+            6,
+            13,
+            OrderKind::Move,
+            (19, 9),
+            &[
+                ElementKind::Ifv,
+                ElementKind::Ifv,
+                ElementKind::Ifv,
+                ElementKind::Infantry,
+            ],
+        ),
+        unit(
+            "blue-log",
+            "蓝方保障分队",
+            Side::Blue,
+            Echelon::Platoon,
+            3,
+            17,
+            OrderKind::Hold,
+            (3, 17),
+            &[ElementKind::Truck, ElementKind::Truck],
+        ),
+        unit(
+            "red-1",
+            "红方第 1 坦克连",
+            Side::Red,
+            Echelon::Company,
+            24,
+            7,
+            OrderKind::Hold,
+            (24, 7),
+            &[ElementKind::Tank, ElementKind::Tank, ElementKind::Tank],
+        ),
+        unit(
+            "red-2",
+            "红方第 2 机步连",
+            Side::Red,
+            Echelon::Company,
+            25,
+            12,
+            OrderKind::Hold,
+            (25, 12),
+            &[
+                ElementKind::Ifv,
+                ElementKind::Ifv,
+                ElementKind::Ifv,
+                ElementKind::Infantry,
+                ElementKind::Infantry,
+            ],
+        ),
+        unit(
+            "red-log",
+            "红方保障排",
+            Side::Red,
+            Echelon::Platoon,
+            26,
+            16,
+            OrderKind::Hold,
+            (26, 16),
+            &[ElementKind::Truck],
+        ),
+    ]
+}
+
+fn unit(
+    id: &str,
+    name: &str,
+    side: Side,
+    echelon: Echelon,
+    x: i32,
+    y: i32,
+    order: OrderKind,
+    target: (i32, i32),
+    kinds: &[ElementKind],
+) -> Unit {
+    let elements = kinds
+        .iter()
+        .enumerate()
+        .map(|(index, kind)| element(id, index, *kind, x, y))
+        .collect();
+
+    Unit {
+        id: id.to_string(),
+        name: name.to_string(),
+        side,
+        echelon,
+        x,
+        y,
+        elements,
+        order,
+        target,
+        suppression: 0,
+        cohesion: Cohesion::Steady,
+        target_unit: None,
+        under_fire: false,
+    }
+}
+
+fn element(unit_id: &str, index: usize, kind: ElementKind, x: i32, y: i32) -> Element {
+    let id = format!("{unit_id}-e{index}");
+    let roles: &[CrewRole] = match kind {
+        ElementKind::Tank | ElementKind::Ifv => {
+            &[CrewRole::Commander, CrewRole::Gunner, CrewRole::Driver]
+        }
+        ElementKind::Infantry => &[
+            CrewRole::Commander,
+            CrewRole::Rifleman,
+            CrewRole::Rifleman,
+            CrewRole::Rifleman,
+            CrewRole::Rifleman,
+            CrewRole::Rifleman,
+        ],
+        ElementKind::Truck => &[CrewRole::Driver, CrewRole::Loader],
+        ElementKind::Atgm => &[CrewRole::Commander, CrewRole::Gunner],
+    };
+
+    let crew = roles
+        .iter()
+        .enumerate()
+        .map(|(crew_index, role)| CrewMember {
+            id: format!("{id}-c{crew_index}"),
+            role: *role,
+            state: CrewState::Ok,
+        })
+        .collect();
+
+    let mut ammo = BTreeMap::new();
+    match kind {
+        ElementKind::Tank => {
+            ammo.insert("ap".to_string(), 14);
+            ammo.insert("he".to_string(), 6);
+        }
+        ElementKind::Ifv => {
+            ammo.insert("ap".to_string(), 10);
+            ammo.insert("he".to_string(), 8);
+        }
+        ElementKind::Infantry => {
+            ammo.insert("rifle".to_string(), 900);
+            ammo.insert("atgm".to_string(), 2);
+        }
+        ElementKind::Atgm => {
+            ammo.insert("atgm".to_string(), 4);
+        }
+        ElementKind::Truck => {
+            ammo.insert("supply".to_string(), 100);
+        }
+    }
+
+    let fuel = match kind {
+        ElementKind::Tank => 500,
+        ElementKind::Ifv => 350,
+        ElementKind::Truck => 600,
+        ElementKind::Infantry | ElementKind::Atgm => 0,
+    };
+
+    Element {
+        id,
+        kind,
+        x,
+        y,
+        mobility: SubsystemState::Ok,
+        firepower: SubsystemState::Ok,
+        sensors: SubsystemState::Ok,
+        comms: SubsystemState::Ok,
+        crew,
+        ammo,
+        fuel,
+        destroyed: false,
+        last_event: None,
+    }
+}
