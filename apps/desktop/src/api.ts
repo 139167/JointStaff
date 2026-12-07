@@ -1,0 +1,12 @@
+import { invoke } from "@tauri-apps/api/core";
+import type { DeterminismReport, SessionView } from "./types";
+
+export const getWorld = (): Promise<SessionView> => invoke("get_world");
+
+export const resetWorld = (): Promise<SessionView> => invoke("reset_world");
+
+export const stepWorld = (steps: number): Promise<SessionView> =>
+  invoke("step_world", { steps });
+
+export const verifyDeterminism = (steps: number): Promise<DeterminismReport> =>
+  invoke("verify_determinism", { steps });

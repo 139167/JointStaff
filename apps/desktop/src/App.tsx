@@ -1,51 +1,220 @@
-import { useState } from "react";
-import reactLogo from "./assets/react.svg";
-import { invoke } from "@tauri-apps/api/core";
+import { useCallback, useEffect, useRef, useState } from "react";
+import { getWorld, resetWorld, stepWorld, verifyDeterminism } from "./api";
+import { EventLog } from "./components/EventLog";
+import { MapCanvas, TERRAIN_LEGEND } from "./components/MapCanvas";
+import { UnitInspector } from "./components/UnitInspector";
+import { UnitList } from "./components/UnitList";
+import type { DeterminismReport, SessionView } from "./types";
 import "./App.css";
 
-function App() {
-  const [greetMsg, setGreetMsg] = useState("");
-  const [name, setName] = useState("");
+const STATUS_LABEL: Record<SessionView["status"], string> = {
+  ready: "待开始",
+  running: "推演中",
+  finished: "已结束",
+};
 
-  async function greet() {
-    // Learn more about Tauri commands at https://tauri.app/develop/calling-rust/
-    setGreetMsg(await invoke("greet", { name }));
-  }
+function App() {
+  const [session, setSession] = useState<SessionView | null>(null);
+  const [selectedUnitId, setSelectedUnitId] = useState<string | null>(null);
+  const [playing, setPlaying] = useState(false);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [report, setReport] = useState<DeterminismReport | null>(null);
+  const busyRef = useRef(false);
+
+  useEffect(() => {
+    getWorld()
+      .then(setSession)
+      .catch((cause: unknown) => {
+        setError(`无法载入想定：${String(cause)}`);
+      });
+  }, []);
+
+  const step = useCallback(async (count: number) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      const next = await stepWorld(count);
+      setSession(next);
+      if (next.status === "finished") {
+        setPlaying(false);
+      }
+    } catch (cause: unknown) {
+      setError(`推进一步失败：${String(cause)}`);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    if (!playing) return;
+    const timer = window.setInterval(() => {
+      void step(1);
+    }, 650);
+    return () => window.clearInterval(timer);
+  }, [playing, step]);
+
+  const handleReset = async () => {
+    setPlaying(false);
+    try {
+      const fresh = await resetWorld();
+      setSession(fresh);
+      setSelectedUnitId(null);
+      setReport(null);
+      setError(null);
+    } catch (cause: unknown) {
+      setError(`重置失败：${String(cause)}`);
+    }
+  };
+
+  const handleVerify = async () => {
+    setReport(null);
+    try {
+      setReport(await verifyDeterminism(60));
+    } catch (cause: unknown) {
+      setError(`校验失败：${String(cause)}`);
+    }
+  };
+
+  const selectedUnit =
+    session?.units.find((unit) => unit.id === selectedUnitId) ?? null;
+  const finished = session?.status === "finished";
+  const disabled = !session || busy || finished;
 
   return (
-    <main className="container">
-      <h1>Welcome to Tauri + React</h1>
+    <div className="app-shell">
+      <header className="app-header">
+        <div className="brand">
+          <span className="brand-mark">JS</span>
+          <div>
+            <h1>JointStaff</h1>
+            <p>联合参谋计划与推演工作台 · 营级锚点演示</p>
+          </div>
+        </div>
+        <div className="header-status">
+          <span className={`status-pill ${session?.status ?? "loading"}`}>
+            {session ? STATUS_LABEL[session.status] : "载入中"}
+          </span>
+          <span className="tick-readout">
+            T+{String(session?.tick ?? 0).padStart(3, "0")}
+            <em>/120</em>
+          </span>
+          <span className="hash-readout" title={session?.hash ?? ""}>
+            状态哈希 {session ? shortHash(session.hash) : "—"}
+          </span>
+        </div>
+      </header>
 
-      <div className="row">
-        <a href="https://vite.dev" target="_blank">
-          <img src="/vite.svg" className="logo vite" alt="Vite logo" />
-        </a>
-        <a href="https://tauri.app" target="_blank">
-          <img src="/tauri.svg" className="logo tauri" alt="Tauri logo" />
-        </a>
-        <a href="https://react.dev" target="_blank">
-          <img src={reactLogo} className="logo react" alt="React logo" />
-        </a>
-      </div>
-      <p>Click on the Tauri, Vite, and React logos to learn more.</p>
+      {error && (
+        <div className="banner banner-error">
+          {error}
+          <button type="button" className="banner-close" onClick={() => setError(null)}>
+            ×
+          </button>
+        </div>
+      )}
 
-      <form
-        className="row"
-        onSubmit={(e) => {
-          e.preventDefault();
-          greet();
-        }}
-      >
-        <input
-          id="greet-input"
-          onChange={(e) => setName(e.currentTarget.value)}
-          placeholder="Enter a name..."
-        />
-        <button type="submit">Greet</button>
-      </form>
-      <p>{greetMsg}</p>
-    </main>
+      {report && (
+        <div className={`banner ${report.equal ? "banner-ok" : "banner-error"}`}>
+          <strong>{report.equal ? "确定性校验通过" : "确定性校验失败"}</strong>
+          <span>
+            独立跑两局，各 {report.steps} 步，事件数 {report.eventsA} /{" "}
+            {report.eventsB}，哈希 {shortHash(report.hashA)} / {shortHash(report.hashB)}
+          </span>
+        </div>
+      )}
+
+      <main className="app-main">
+        <section className="map-panel">
+          <div className="map-toolbar">
+            <div className="toolbar-group">
+              <button type="button" onClick={() => void step(1)} disabled={disabled}>
+                单步 +1
+              </button>
+              <button type="button" onClick={() => void step(5)} disabled={disabled}>
+                +5 分钟
+              </button>
+              <button type="button" onClick={() => void step(10)} disabled={disabled}>
+                +10 分钟
+              </button>
+              <button
+                type="button"
+                className={playing ? "danger" : "primary"}
+                onClick={() => setPlaying((value) => !value)}
+                disabled={!session || finished || busy}
+              >
+                {playing ? "暂停" : "连续推演"}
+              </button>
+            </div>
+            <div className="toolbar-group">
+              <button type="button" className="ghost" onClick={handleVerify} disabled={busy}>
+                校验确定性
+              </button>
+              <button type="button" className="ghost" onClick={() => void handleReset()}>
+                重置想定
+              </button>
+            </div>
+          </div>
+
+          <div className="map-wrap">
+            {session ? (
+              <MapCanvas
+                session={session}
+                selectedUnitId={selectedUnitId}
+                onSelectUnit={setSelectedUnitId}
+              />
+            ) : (
+              <div className="map-loading">正在载入想定…</div>
+            )}
+            <div className="map-legend">
+              <span className="legend-title">地形</span>
+              {TERRAIN_LEGEND.map((item) => (
+                <span key={item.label} className="legend-item">
+                  <i style={{ background: item.color }} />
+                  {item.label}
+                </span>
+              ))}
+              <span className="legend-divider" />
+              <span className="legend-item">
+                <i className="legend-blue" />
+                蓝方
+              </span>
+              <span className="legend-item">
+                <i className="legend-red" />
+                红方
+              </span>
+            </div>
+          </div>
+        </section>
+
+        <aside className="sidebar">
+          <UnitList
+            units={session?.units ?? []}
+            selectedUnitId={selectedUnitId}
+            onSelect={setSelectedUnitId}
+          />
+          <div className="sidebar-scroll">
+            <UnitInspector unit={selectedUnit} />
+          </div>
+        </aside>
+      </main>
+
+      <EventLog events={session?.events ?? []} />
+
+      <footer className="app-footer">
+        <span>固定步长 1 分钟 · 种子 {session?.seed ?? 42} · 无血条裁决</span>
+        <span className="muted">
+          当前版本：单机营级演示；局域网协作与计划编译在后续里程碑接入。
+        </span>
+      </footer>
+    </div>
   );
+}
+
+function shortHash(hash: string): string {
+  return hash ? `${hash.slice(0, 10)}…` : "—";
 }
 
 export default App;
