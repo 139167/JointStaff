@@ -75,8 +75,7 @@ fn build_units() -> Vec<Unit> {
             "蓝方第 1 坦克排",
             Side::Blue,
             Echelon::Platoon,
-            4,
-            15,
+            (4, 15),
             OrderKind::Move,
             (20, 7),
             &[ElementKind::Tank, ElementKind::Tank, ElementKind::Tank],
@@ -86,8 +85,7 @@ fn build_units() -> Vec<Unit> {
             "蓝方第 2 机步排",
             Side::Blue,
             Echelon::Platoon,
-            6,
-            13,
+            (6, 13),
             OrderKind::Move,
             (19, 9),
             &[
@@ -102,8 +100,7 @@ fn build_units() -> Vec<Unit> {
             "蓝方保障分队",
             Side::Blue,
             Echelon::Platoon,
-            3,
-            17,
+            (3, 17),
             OrderKind::Hold,
             (3, 17),
             &[ElementKind::Truck, ElementKind::Truck],
@@ -113,8 +110,7 @@ fn build_units() -> Vec<Unit> {
             "红方第 1 坦克连",
             Side::Red,
             Echelon::Company,
-            24,
-            7,
+            (24, 7),
             OrderKind::Hold,
             (24, 7),
             &[ElementKind::Tank, ElementKind::Tank, ElementKind::Tank],
@@ -124,8 +120,7 @@ fn build_units() -> Vec<Unit> {
             "红方第 2 机步连",
             Side::Red,
             Echelon::Company,
-            25,
-            12,
+            (25, 12),
             OrderKind::Hold,
             (25, 12),
             &[
@@ -141,8 +136,7 @@ fn build_units() -> Vec<Unit> {
             "红方保障排",
             Side::Red,
             Echelon::Platoon,
-            26,
-            16,
+            (26, 16),
             OrderKind::Hold,
             (26, 16),
             &[ElementKind::Truck],
@@ -150,13 +144,13 @@ fn build_units() -> Vec<Unit> {
     ]
 }
 
+#[allow(clippy::too_many_arguments)] // Scenario literals read better as positional arguments.
 fn unit(
     id: &str,
     name: &str,
     side: Side,
     echelon: Echelon,
-    x: i32,
-    y: i32,
+    at: (i32, i32),
     order: OrderKind,
     target: (i32, i32),
     kinds: &[ElementKind],
@@ -164,7 +158,7 @@ fn unit(
     let elements = kinds
         .iter()
         .enumerate()
-        .map(|(index, kind)| element(id, index, *kind, x, y))
+        .map(|(index, kind)| element(id, index, *kind, at.0, at.1))
         .collect();
 
     Unit {
@@ -172,8 +166,8 @@ fn unit(
         name: name.to_string(),
         side,
         echelon,
-        x,
-        y,
+        x: at.0,
+        y: at.1,
         elements,
         order,
         target,

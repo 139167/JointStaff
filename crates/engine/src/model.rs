@@ -161,7 +161,10 @@ impl ElementKind {
     }
 
     pub fn is_vehicle(self) -> bool {
-        matches!(self, ElementKind::Tank | ElementKind::Ifv | ElementKind::Truck)
+        matches!(
+            self,
+            ElementKind::Tank | ElementKind::Ifv | ElementKind::Truck
+        )
     }
 }
 
@@ -227,11 +230,11 @@ impl Element {
     }
 
     pub fn expend_round(&mut self) -> bool {
-        if let Some(v) = self.ammo.get_mut(self.kind.ammo_type()) {
-            if *v > 0 {
-                *v -= 1;
-                return true;
-            }
+        if let Some(v) = self.ammo.get_mut(self.kind.ammo_type())
+            && *v > 0
+        {
+            *v -= 1;
+            return true;
         }
         false
     }
@@ -322,7 +325,8 @@ impl Unit {
         let elements: Vec<ElementView> = self.elements.iter().map(|e| e.view()).collect();
         let personnel_total: u32 = self.elements.iter().map(|e| e.crew_total()).sum();
         let personnel_fit: u32 = self.elements.iter().map(|e| e.crew_fit()).sum();
-        let elements_operational = self.elements.iter().filter(|e| e.is_operational()).count() as u32;
+        let elements_operational =
+            self.elements.iter().filter(|e| e.is_operational()).count() as u32;
         let destroyed = self.elements.iter().filter(|e| e.destroyed).count() as u32;
         UnitView {
             id: self.id.clone(),
@@ -393,10 +397,7 @@ impl World {
             height: MAP_H,
             terrain: self.terrain.iter().map(|t| t.code()).collect(),
             units: self.units.iter().map(|u| u.view()).collect(),
-            events: self.events[start..]
-                .iter()
-                .map(EventView::from)
-                .collect(),
+            events: self.events[start..].iter().map(EventView::from).collect(),
             hash: self.hash.clone(),
             status: self.status,
             seed: self.seed,
@@ -424,14 +425,7 @@ impl World {
         for u in units {
             s.push_str(&format!(
                 "U:{}:{}:{}:{}:{}:{:?}:{:?}:{:?}:",
-                u.id,
-                u.x,
-                u.y,
-                u.suppression,
-                u.under_fire as u8,
-                u.cohesion,
-                u.order,
-                u.side
+                u.id, u.x, u.y, u.suppression, u.under_fire as u8, u.cohesion, u.order, u.side
             ));
             let mut elements: Vec<&Element> = u.elements.iter().collect();
             elements.sort_by(|a, b| a.id.cmp(&b.id));

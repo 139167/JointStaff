@@ -33,11 +33,7 @@ pub fn step_world(world: &mut World) {
 
     if world.tick >= MAX_TICKS {
         world.status = RunStatus::Finished;
-        world.push_event(
-            EventKind::Status,
-            "演习结束：达到规定时长 120 分钟。",
-            None,
-        );
+        world.push_event(EventKind::Status, "演习结束：达到规定时长 120 分钟。", None);
         world.hash = world.compute_hash();
     }
 }
@@ -102,7 +98,7 @@ fn movement(world: &mut World) {
             .elements
             .iter()
             .any(|e| !e.destroyed && e.mobility == SubsystemState::Degraded);
-        if degraded && world.tick % 2 == 0 {
+        if degraded && world.tick.is_multiple_of(2) {
             continue;
         }
 
@@ -129,13 +125,10 @@ fn movement(world: &mut World) {
                     element.fuel = element.fuel.saturating_sub(2);
                 }
             }
-            if world.tick % 15 == 0 {
+            if world.tick.is_multiple_of(15) {
                 events.push((
                     EventKind::Move,
-                    format!(
-                        "{} 机动至 ({}, {})。",
-                        world.units[index].name, nx, ny
-                    ),
+                    format!("{} 机动至 ({}, {})。", world.units[index].name, nx, ny),
                     Some(world.units[index].id.clone()),
                 ));
             }
@@ -189,14 +182,10 @@ fn collect_shots(world: &World) -> Vec<Shot> {
                 if distance > element.kind.weapon_range() {
                     continue;
                 }
-                if !has_line_of_sight(
-                    &world.terrain,
-                    (unit.x, unit.y),
-                    (enemy.x, enemy.y),
-                ) {
+                if !has_line_of_sight(&world.terrain, (unit.x, unit.y), (enemy.x, enemy.y)) {
                     continue;
                 }
-                if best.map_or(true, |(best_distance, _)| distance < best_distance) {
+                if best.is_none_or(|(best_distance, _)| distance < best_distance) {
                     best = Some((distance, target_unit));
                 }
             }
@@ -268,20 +257,14 @@ fn apply_shots(world: &mut World, shots: Vec<Shot>) {
 
         world.push_event(
             kind,
-            format!(
-                "{} 命中 {}：{}",
-                shooter_label, target_element_id, detail
-            ),
+            format!("{} 命中 {}：{}", shooter_label, target_element_id, detail),
             Some(&target_id),
         );
 
         if old_state != new_state {
             world.push_event(
                 EventKind::Suppress,
-                format!(
-                    "{} 压制状态升为 {:?}。",
-                    target_name, new_state
-                ),
+                format!("{} 压制状态升为 {:?}。", target_name, new_state),
                 Some(&target_id),
             );
         }
@@ -371,10 +354,7 @@ fn resolve_damage(element: &mut Element, rng: &mut Rng) -> (EventKind, String) {
         if element.crew_fit() == 0 {
             element.destroyed = true;
             element.last_event = Some("乘员失去战斗力".to_string());
-            return (
-                EventKind::Destroyed,
-                "乘员失去战斗力，装备弃置".to_string(),
-            );
+            return (EventKind::Destroyed, "乘员失去战斗力，装备弃置".to_string());
         }
 
         (EventKind::Casualty, text)
@@ -385,10 +365,7 @@ fn resolve_damage(element: &mut Element, rng: &mut Rng) -> (EventKind, String) {
         element.sensors = SubsystemState::Destroyed;
         element.comms = SubsystemState::Destroyed;
         element.last_event = Some("弹药/油料殉爆".to_string());
-        (
-            EventKind::Destroyed,
-            "弹药/油料殉爆，装备被毁".to_string(),
-        )
+        (EventKind::Destroyed, "弹药/油料殉爆，装备被毁".to_string())
     } else {
         element.last_event = Some("近失弹".to_string());
         (EventKind::Suppress, "近失弹，目标被压制".to_string())
@@ -478,8 +455,7 @@ fn logistics(world: &mut World) {
                 .collect();
             (
                 combat_elements.len(),
-                !combat_elements.is_empty()
-                    && combat_elements.iter().all(|e| e.ammo_left() == 0),
+                !combat_elements.is_empty() && combat_elements.iter().all(|e| e.ammo_left() == 0),
             )
         };
         if combat_count > 0 && dry && unit.order == OrderKind::Move {
@@ -572,9 +548,7 @@ fn on_hill((x, y): (i32, i32)) -> bool {
 #[cfg(test)]
 mod tests {
     use super::*;
-    use crate::model::{
-        Element, EventKind, RunStatus, SubsystemState,
-    };
+    use crate::model::{Element, EventKind, RunStatus, SubsystemState};
 
     #[test]
     fn two_independent_runs_reach_the_same_hash() {
@@ -599,6 +573,60 @@ mod tests {
             event.kind,
             EventKind::Damage | EventKind::Destroyed | EventKind::Casualty
         )));
+    }
+
+    #[test]
+    fn multiple_horizons_are_reproducible() {
+        for steps in [1_u32, 7, 30, 60, MAX_TICKS] {
+            let mut a = build_demo_world(42);
+            let mut b = build_demo_world(42);
+            for _ in 0..steps {
+                step_world(&mut a);
+                step_world(&mut b);
+            }
+            assert_eq!(a.hash, b.hash, "diverged at {steps} steps");
+        }
+    }
+
+    #[test]
+    fn different_seeds_produce_different_battles() {
+        let mut a = build_demo_world(42);
+        let mut b = build_demo_world(7);
+        for _ in 0..MAX_TICKS {
+            step_world(&mut a);
+            step_world(&mut b);
+        }
+        assert_ne!(
+            a.hash, b.hash,
+            "different seeds should not produce an identical state hash"
+        );
+    }
+
+    #[test]
+    fn units_never_enter_water() {
+        let mut world = build_demo_world(42);
+        for _ in 0..MAX_TICKS {
+            step_world(&mut world);
+            for unit in &world.units {
+                let index = (unit.y * MAP_W + unit.x) as usize;
+                assert_ne!(
+                    world.terrain[index],
+                    Terrain::Water,
+                    "{} entered water at ({}, {})",
+                    unit.id,
+                    unit.x,
+                    unit.y
+                );
+            }
+        }
+    }
+
+    #[test]
+    fn state_hash_changes_after_the_first_tick() {
+        let mut world = build_demo_world(42);
+        let initial = world.hash.clone();
+        step_world(&mut world);
+        assert_ne!(initial, world.hash);
     }
 
     #[test]
