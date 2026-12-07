@@ -1,8 +1,7 @@
 use std::sync::Mutex;
 
 use jointstaff_engine::{
-    build_demo_world, step_world as engine_step, DeterminismReport, RunStatus, SessionView,
-    World,
+    DeterminismReport, RunStatus, SessionView, World, build_demo_world, step_world as engine_step,
 };
 use tauri::State;
 

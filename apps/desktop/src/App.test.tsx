@@ -1,0 +1,89 @@
+import { render, screen, waitFor } from "@testing-library/react";
+import userEvent from "@testing-library/user-event";
+import { beforeEach, describe, expect, it, vi } from "vitest";
+import App from "./App";
+import { demoSession, determinismReport } from "./test/fixtures";
+
+const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }));
+
+vi.mock("@tauri-apps/api/core", () => ({ invoke: invokeMock }));
+
+describe("JointStaff desktop shell", () => {
+  beforeEach(() => {
+    invokeMock.mockReset();
+    invokeMock.mockImplementation((command: string) => {
+      switch (command) {
+        case "get_world":
+          return Promise.resolve(demoSession);
+        case "reset_world":
+          return Promise.resolve(demoSession);
+        case "step_world":
+          return Promise.resolve({
+            ...demoSession,
+            tick: 1,
+            status: "running",
+          });
+        case "verify_determinism":
+          return Promise.resolve(determinismReport);
+        default:
+          return Promise.reject(new Error(`unexpected command: ${command}`));
+      }
+    });
+  });
+
+  it("loads the scenario and shows the roster", async () => {
+    render(<App />);
+
+    expect(await screen.findByText("蓝方第 1 坦克排")).toBeInTheDocument();
+    expect(screen.getByText("红方第 1 坦克连")).toBeInTheDocument();
+    expect(screen.getByText("待开始")).toBeInTheDocument();
+    expect(invokeMock).toHaveBeenCalledWith("get_world");
+  });
+
+  it("selects a unit and shows the concrete element roster, not a health bar", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await user.click(await screen.findByText("蓝方第 1 坦克排"));
+
+    expect(screen.getByText("装备与人员清单")).toBeInTheDocument();
+    expect(screen.getByText("无抽象生命值")).toBeInTheDocument();
+    expect(screen.getByText("穿甲弹")).toBeInTheDocument();
+    expect(screen.getByText("车长")).toBeInTheDocument();
+    expect(screen.queryByText(/生命值\s*\d/)).not.toBeInTheDocument();
+  });
+
+  it("advances one minute through the Tauri command", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText("蓝方第 1 坦克排");
+    await user.click(screen.getByRole("button", { name: "单步 +1" }));
+
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("step_world", { steps: 1 });
+    });
+    expect(await screen.findByText("推演中")).toBeInTheDocument();
+    expect(screen.getByText(/T\+001/)).toBeInTheDocument();
+  });
+
+  it("shows the determinism verification result", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText("蓝方第 1 坦克排");
+    await user.click(screen.getByRole("button", { name: "校验确定性" }));
+
+    expect(await screen.findByText(/确定性校验通过/)).toBeInTheDocument();
+    expect(invokeMock).toHaveBeenCalledWith("verify_determinism", { steps: 60 });
+  });
+
+  it("renders the event log", async () => {
+    render(<App />);
+
+    expect(
+      await screen.findByText("演习开始：蓝方奉命夺取 3 号高地。"),
+    ).toBeInTheDocument();
+    expect(screen.getByText("推演记录")).toBeInTheDocument();
+  });
+});
