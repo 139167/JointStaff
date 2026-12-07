@@ -213,3 +213,10 @@ apps/desktop/dist/
 # case-insensitive filesystems (macOS default). Keep application icons tracked.
 !apps/desktop/src-tauri/icons/
 !apps/desktop/src-tauri/icons/**
+
+# --- Local release artifacts ------------------------------------------------
+# The macOS .app is built locally and shared out-of-band; only release/README
+# is tracked. Remove these two lines if a release binary must enter git.
+release/*.zip
+release/*.zip.sha256
+release/*.sha256

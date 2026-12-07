@@ -13,10 +13,20 @@ npm install
 npm run tauri dev
 ```
 
+## 验证
+
+```bash
+# 纯内核测试（在仓库根目录）
+cd ../../crates/engine && cargo test --offline
+
+# 前端类型检查与构建
+npm run build
+```
+
 ## 打包
 
 ```bash
-npm run tauri build
+npm run tauri build -- --bundles app
 ```
 
 macOS 产物在 `src-tauri/target/release/bundle/macos/`。

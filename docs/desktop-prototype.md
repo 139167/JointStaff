@@ -32,10 +32,24 @@ npm run tauri dev
 打包：
 
 ```bash
-npm run tauri build
+npm run tauri build -- --bundles app
 ```
 
-产物在 `apps/desktop/src-tauri/target/release/bundle/`。
+产物在 `apps/desktop/src-tauri/target/release/bundle/macos/JointStaff.app`。
+本地已构建的 Apple Silicon 版本打包在 `release/JointStaff-0.1.0-macos-arm64.zip`（未签名，仅本机验证）。
+
+## 2.1 验证
+
+```bash
+# 纯内核：确定性、伤害事件、具体实体
+cd crates/engine && cargo test --offline
+
+# 前端类型检查与构建
+cd apps/desktop && npm run build
+
+# 桌面 app
+cd apps/desktop && npm run tauri build -- --bundles app
+```
 
 ## 3. 当前演示能做什么
 

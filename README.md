@@ -23,7 +23,9 @@ npm install
 npm run tauri dev
 ```
 
-打包：`npm run tauri build`，产物在 `apps/desktop/src-tauri/target/release/bundle/`。
+打包：`npm run tauri build -- --bundles app`，产物在 `apps/desktop/src-tauri/target/release/bundle/macos/JointStaff.app`。
+
+本地已构建 Apple Silicon 演示包：`release/JointStaff-0.1.0-macos-arm64.zip`（未签名，仅本机验证）。
 
 当前演示：30×20 地图、红蓝 6 个单位；单步/连续推演；单位面板显示车辆、部件、乘员、弹药、油料清单（无血条）；事件记录；一键校验“两局逐 tick 哈希一致”。
 
