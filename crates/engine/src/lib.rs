@@ -7,6 +7,7 @@
 
 pub mod model;
 pub mod plan;
+pub mod red;
 pub mod rng;
 pub mod scenario;
 pub mod tick;
@@ -16,5 +17,6 @@ pub use plan::{
     Branch, BranchTask, DecisionPoint, Plan, PlanView, Task, TaskKind, Trigger,
     activate_due_branches, compile, compile_branch, compile_demo, demo_plan,
 };
+pub use red::step_red;
 pub use scenario::build_demo_world;
 pub use tick::{step_world, verify_determinism};

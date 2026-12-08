@@ -30,7 +30,7 @@ npm run build
 npm run tauri build -- --bundles app
 ```
 
-## 3. 内核测试（16 个）
+## 3. 内核测试（19 个）
 
 | 测试 | 证明 |
 |---|---|
@@ -42,7 +42,7 @@ npm run tauri build -- --bundles app
 | `state_hash_changes_after_the_first_tick` | 哈希确实随状态变化，不是常量 |
 | `every_damaged_element_is_still_a_concrete_entity` | 战损落到具体元素 ID，仍可枚举、可解释 |
 
-结果：16 passed / 0 failed（`cargo test` 约 0.20s）。
+结果：19 passed / 0 failed（`cargo test` 约 0.22s）。
 
 ## 4. 界面测试（9 个）
 
@@ -66,7 +66,7 @@ Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` �
 
 - `npm run build`：`tsc` 通过，Vite 产物约 235KB JS / 11KB CSS；
 - `cargo clippy`：Tauri app 与引擎均通过；
-- `npm run tauri build -- --bundles app`：release 构建成功，`JointStaff.app` 约 4.39MB；
+- `npm run tauri build -- --debug --bundles app`：debug 构建成功（磁盘限制），`JointStaff.app` 约 22.09MB；
 - 压缩包：`release/JointStaff-0.1.0-macos-arm64.zip`，`unzip -t` 无错误；
 - 冒烟：`open JointStaff.app` 后进程存活，手动关闭。
 
@@ -94,15 +94,23 @@ Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` �
 | `cyclic_dependencies_are_reported` | 依赖环被拒绝 |
 | `routes_avoid_water_and_reject_water_targets` | A* 不穿水域，水域目标不可达 |
 | `scheduled_plan_commands_drive_units` | 命令表在 tick 上驱动单位并写“受领任务”事件 |
-| `time_trigger_activates_branch_and_cancels_future_commands` | T+70 激活分支并取消主计划未来命令 |
+| `red_signal_activates_blue_branch_and_cancels_future_commands` | 红方信号激活分支并取消主计划未来命令 |
 | `injected_event_activates_branch_before_its_time` | 导调事件可在时间条件前提前激活 |
 | `branch_activation_is_deterministic` | 两局的分支激活结果与哈希一致 |
+
+## 6.2 红方行为测试（新增 3 个）
+
+| 测试 | 证明 |
+|---|---|
+| `red_holds_while_blue_is_far_away` | 蓝方远时保持防御，不投入预备队 |
+| `red_commits_reserve_when_blue_approaches_the_objective` | 蓝方接近时转入反冲击、发 `red_reserve` 信号、预备队前出 |
+| `red_withdraws_after_heavy_losses` | 红方损失过大时退守 |
 
 ## 7. 尚未覆盖
 
 - 真实 WKWebView 的像素级/点击自动化（当前环境无屏幕录制权限）；
 - 局域网多节点、主机退出/重连；
-- 感知触发、人工确认闸门与“改计划—重编译”；
+- 红方感知迷雾、人工确认闸门与“改计划—重编译”；
 - 长时间/大规模性能基准（目前 6 个单位、120 步）；
 - 属性测试随机生成想定（后续用 `proptest`/`fast-check`）。
 

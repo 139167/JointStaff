@@ -181,7 +181,22 @@ pub enum EventKind {
     Casualty,
     Destroyed,
     Suppress,
+    Decision,
     Status,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum RedPosture {
+    Hold,
+    Counterattack,
+    Withdraw,
+}
+
+#[derive(Clone, Debug)]
+pub struct RedAgentState {
+    pub reserve_committed: bool,
+    pub posture: RedPosture,
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
@@ -392,6 +407,8 @@ pub struct World {
     pub activated_branches: BTreeSet<String>,
     pub active_branch: Option<ActiveBranchView>,
     pub injected_events: BTreeSet<String>,
+    pub signals: BTreeSet<String>,
+    pub red_agent: RedAgentState,
 }
 
 impl World {
@@ -424,6 +441,7 @@ impl World {
             seed: self.seed,
             plan: self.plan.clone(),
             active_branch: self.active_branch.clone(),
+            red_posture: self.red_agent.posture,
             objective: ObjectiveView {
                 x: OBJECTIVE_X,
                 y: OBJECTIVE_Y,
@@ -447,13 +465,17 @@ impl World {
             .map(|branch| branch.id.as_str())
             .unwrap_or("none");
         let injected: Vec<&String> = self.injected_events.iter().collect();
+        let signals: Vec<&String> = self.signals.iter().collect();
         s.push_str(&format!(
-            "v1|tick={}|status={:?}|plan={}|branch={}|injected={:?}|rng={:?}|",
+            "v1|tick={}|status={:?}|plan={}|branch={}|injected={:?}|signals={:?}|red={:?}:{}|rng={:?}|",
             self.tick,
             self.status,
             plan_hash,
             active_branch,
             injected,
+            signals,
+            self.red_agent.posture,
+            self.red_agent.reserve_committed as u8,
             self.rng.state()
         ));
 
@@ -510,6 +532,7 @@ pub struct SessionView {
     pub seed: u64,
     pub plan: Option<PlanView>,
     pub active_branch: Option<ActiveBranchView>,
+    pub red_posture: RedPosture,
     pub objective: ObjectiveView,
 }
 

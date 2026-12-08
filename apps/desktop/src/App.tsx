@@ -12,6 +12,7 @@ import { PlanPanel } from "./components/PlanPanel";
 import { UnitInspector } from "./components/UnitInspector";
 import { UnitList } from "./components/UnitList";
 import type { DeterminismReport, SessionView } from "./types";
+import { RED_POSTURE_LABEL } from "./labels";
 import "./App.css";
 
 const STATUS_LABEL: Record<SessionView["status"], string> = {
@@ -122,6 +123,9 @@ function App() {
           <span className="tick-readout">
             T+{String(session?.tick ?? 0).padStart(3, "0")}
             <em>/120</em>
+          </span>
+          <span className={`red-posture ${session?.redPosture ?? "hold"}`}>
+            红方 {session ? RED_POSTURE_LABEL[session.redPosture] : "—"}
           </span>
           <span className="hash-readout" title={session?.hash ?? ""}>
             状态哈希 {session ? shortHash(session.hash) : "—"}

@@ -22,6 +22,8 @@ pub fn step_world(world: &mut World) {
         unit.under_fire = false;
     }
 
+    apply_commands(world);
+    crate::red::step_red(world);
     crate::plan::activate_due_branches(world);
     apply_commands(world);
     movement(world);

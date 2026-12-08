@@ -25,9 +25,9 @@ npm run tauri dev
 
 打包：`npm run tauri build -- --bundles app`，产物在 `apps/desktop/src-tauri/target/release/bundle/macos/JointStaff.app`。
 
-本地已构建 Apple Silicon 演示包：`release/JointStaff-0.1.0-macos-arm64.zip`（未签名，仅本机验证）。
+本地已构建 Apple Silicon 演示包：`release/JointStaff-0.1.0-macos-arm64.zip`（debug 构建，未签名，仅本机验证）。
 
-当前演示：30×20 地图、红蓝 8 个单位；计划页显示任务甘特、余量、冲突和排程依据，地图画出计划路线；决策点与分支预案可在 T+70 自动激活，或在计划页“注入”红方预备队事件提前激活；单步/连续推演；单位面板显示车辆、部件、乘员、弹药、油料清单（无血条）；事件记录；一键校验“两局逐 tick 哈希一致”。
+当前演示：30×20 地图、红蓝 8 个单位；计划页显示任务甘特、余量、冲突和排程依据，地图画出计划路线；红方每 5 分钟评估态势，蓝方接近高地就投入预备队反冲击，损失过大则退守；红方投入预备队时触发蓝方分支预案，也可在计划页手动注入事件；单步/连续推演；单位面板显示车辆、部件、乘员、弹药、油料清单（无血条）；事件记录；一键校验“两局逐 tick 哈希一致”。
 
 
 ## 已确定的决策
@@ -85,6 +85,7 @@ npm run tauri dev
 - [docs/rules-engine.md](docs/rules-engine.md)：无血条实体模型、交火判定、七模块、参数与验证
 - [docs/planner.md](docs/planner.md)：计划 schema、任务图、A*、排程、冲突和命令表
 - [docs/branches.md](docs/branches.md)：决策点、触发条件、分支任务、预备队与导调注入
+- [docs/red-agent.md](docs/red-agent.md)：红方姿态、决策触发、与蓝方分支的联动
 - [docs/desktop-prototype.md](docs/desktop-prototype.md)：桌面原型、运行方式、引擎结构与当前限制
 - [docs/testing.md](docs/testing.md)：测试分层、7 个内核测试、5 个界面测试、打包冒烟与手动清单
 

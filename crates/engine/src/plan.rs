@@ -348,18 +348,6 @@ pub fn demo_plan() -> Plan {
                 &[],
                 "隐蔽配置，准备前送弹药。",
             ),
-            task(
-                "t11",
-                "预备队前出",
-                "red-reserve",
-                TaskKind::Move,
-                Some((22, 9)),
-                70,
-                None,
-                25,
-                &[],
-                "若蓝方夺取高地，预备队从东南侧前出反冲击。",
-            ),
         ],
         branches: vec![Branch {
             id: "b1".to_string(),
@@ -432,7 +420,7 @@ pub fn demo_plan() -> Plan {
             id: "dp1".to_string(),
             name: "红方预备队是否投入".to_string(),
             trigger: Trigger {
-                at_tick: Some(70),
+                at_tick: None,
                 event: Some("red_reserve".to_string()),
             },
             branch_id: "b1".to_string(),
@@ -953,11 +941,9 @@ pub fn activate_due_branches(world: &mut World) {
         }
 
         let time_triggered = point.trigger.at_tick.is_some_and(|tick| world.tick >= tick);
-        let event_triggered = point
-            .trigger
-            .event
-            .as_ref()
-            .is_some_and(|event| world.injected_events.contains(event));
+        let event_triggered = point.trigger.event.as_ref().is_some_and(|event| {
+            world.injected_events.contains(event) || world.signals.contains(event)
+        });
         if !time_triggered && !event_triggered {
             continue;
         }
@@ -1016,21 +1002,30 @@ mod tests {
     use crate::scenario::build_demo_world;
 
     #[test]
-    fn time_trigger_activates_branch_and_cancels_future_commands() {
+    fn red_signal_activates_blue_branch_and_cancels_future_commands() {
         use crate::tick::step_world;
 
         let mut world = build_demo_world(42);
         assert!(world.active_branch.is_none());
 
-        for _ in 0..69 {
+        let mut activated_at = None;
+        for _ in 0..60 {
             step_world(&mut world);
+            if world.active_branch.is_some() {
+                activated_at = Some(world.tick);
+                break;
+            }
         }
-        assert!(world.active_branch.is_none(), "branch activated too early");
 
-        step_world(&mut world);
         let branch = world.active_branch.as_ref().expect("branch activated");
         assert_eq!(branch.id, "b1");
-        assert_eq!(branch.activated_at, 70);
+        assert!(
+            world.signals.contains("red_reserve"),
+            "red agent should emit the reserve signal"
+        );
+        assert!(world.red_agent.reserve_committed);
+        let activated_at = activated_at.expect("activation tick");
+        assert!(activated_at > 0 && activated_at <= 60);
         assert!(
             world
                 .events
@@ -1042,7 +1037,7 @@ mod tests {
             !world
                 .pending_commands
                 .iter()
-                .any(|command| command.task_id == "t3" && command.tick > 70),
+                .any(|command| command.task_id == "t3" && command.tick > activated_at),
             "future main-plan command t3 should be cancelled"
         );
     }
@@ -1082,9 +1077,9 @@ mod tests {
         let world = build_demo_world(42);
         let compiled = compile_demo(&world);
         assert!(compiled.conflicts.is_empty(), "{:?}", compiled.conflicts);
-        assert_eq!(compiled.total_tasks, 11);
-        assert_eq!(compiled.entries.len(), 11);
-        assert_eq!(compiled.commands.len(), 11);
+        assert_eq!(compiled.total_tasks, 10);
+        assert_eq!(compiled.entries.len(), 10);
+        assert_eq!(compiled.commands.len(), 10);
         assert!(!compiled.hash.is_empty());
     }
 

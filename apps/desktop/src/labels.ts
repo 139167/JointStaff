@@ -6,6 +6,7 @@ import type {
   ElementKind,
   EventKind,
   OrderKind,
+  RedPosture,
   Side,
   SubsystemState,
   Suppression,
@@ -79,6 +80,12 @@ export const TASK_KIND_LABEL: Record<TaskKind, string> = {
   hold: "待机",
 };
 
+export const RED_POSTURE_LABEL: Record<RedPosture, string> = {
+  hold: "防御",
+  counterattack: "反冲击",
+  withdraw: "退守",
+};
+
 export const EVENT_LABEL: Record<EventKind, string> = {
   move: "机动",
   detect: "侦察",
@@ -88,6 +95,7 @@ export const EVENT_LABEL: Record<EventKind, string> = {
   casualty: "伤亡",
   destroyed: "被毁",
   suppress: "压制",
+  decision: "决心",
   status: "态势",
 };
 

@@ -7,6 +7,7 @@ export type Suppression = "calm" | "alert" | "pinned" | "paralyzed";
 export type Cohesion = "steady" | "shaken" | "broken";
 export type OrderKind = "move" | "hold";
 export type RunStatus = "ready" | "running" | "finished";
+export type RedPosture = "hold" | "counterattack" | "withdraw";
 export type ElementKind = "tank" | "ifv" | "infantry" | "truck" | "atgm";
 export type EventKind =
   | "move"
@@ -17,6 +18,7 @@ export type EventKind =
   | "casualty"
   | "destroyed"
   | "suppress"
+  | "decision"
   | "status";
 
 export interface CrewView {
@@ -94,6 +96,7 @@ export interface SessionView {
   seed: number;
   plan: PlanView | null;
   activeBranch: ActiveBranchView | null;
+  redPosture: RedPosture;
   objective: ObjectiveView;
 }
 

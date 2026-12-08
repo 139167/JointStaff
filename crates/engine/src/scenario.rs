@@ -21,6 +21,11 @@ pub fn build_demo_world(seed: u64) -> World {
         activated_branches: BTreeSet::new(),
         active_branch: None,
         injected_events: BTreeSet::new(),
+        signals: BTreeSet::new(),
+        red_agent: RedAgentState {
+            reserve_committed: false,
+            posture: RedPosture::Hold,
+        },
     };
 
     world.push_event(

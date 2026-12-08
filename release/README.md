@@ -3,7 +3,7 @@
 This directory holds locally built, unsigned desktop bundles. Binaries are not
 committed; they are produced on the target machine and shared out-of-band.
 
-## Built (macOS arm64)
+## Built (macOS arm64, debug)
 
 - `JointStaff-0.1.0-macos-arm64.zip` — zipped `JointStaff.app`
 - `JointStaff-0.1.0-macos-arm64.zip.sha256` — SHA-256 checksum
@@ -11,7 +11,7 @@ committed; they are produced on the target machine and shared out-of-band.
 Checksum:
 
 ```
-7c1cdd15777a2e3c5febf52d9dda2588a342c72cfe4c22cd3d85cbb2fc39af27  JointStaff-0.1.0-macos-arm64.zip
+903244ed0673d65acc1b3c60234a855729b6dc77095bd9fa6ce24e10fa9bda3b  JointStaff-0.1.0-macos-arm64.zip
 ```
 
 The app is unsigned (no Apple Developer ID), so on another machine macOS may

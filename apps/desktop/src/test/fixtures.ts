@@ -87,7 +87,7 @@ export const demoPlan: PlanView = {
     {
       id: "dp1",
       name: "红方预备队是否投入",
-      trigger: { atTick: 70, event: "red_reserve" },
+      trigger: { atTick: null, event: "red_reserve" },
       branchId: "b1",
       branchName: "抗反冲击预案",
       active: false,
@@ -162,6 +162,7 @@ export const demoSession: SessionView = {
   seed: 42,
   plan: demoPlan,
   activeBranch: null,
+  redPosture: "hold",
   objective: { x: 22, y: 6, label: "3 号高地" },
 };
 
