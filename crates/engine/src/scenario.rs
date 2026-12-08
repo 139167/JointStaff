@@ -28,6 +28,9 @@ pub fn build_demo_world(seed: u64) -> World {
         },
         blue_contacts: BTreeMap::new(),
         red_contacts: BTreeMap::new(),
+        objective_holder: None,
+        hold_ticks: 0,
+        outcome: None,
     };
 
     world.push_event(

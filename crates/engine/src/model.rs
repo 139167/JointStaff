@@ -116,6 +116,21 @@ pub struct ContactView {
     pub quality: ContactQuality,
 }
 
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct OutcomeView {
+    pub winner: Option<Side>,
+    pub reason: String,
+    pub ended_at: u32,
+}
+
+#[derive(Clone, Debug)]
+pub struct Outcome {
+    pub winner: Option<Side>,
+    pub reason: String,
+    pub ended_at: u32,
+}
+
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Suppression {
@@ -440,6 +455,9 @@ pub struct World {
     pub red_agent: RedAgentState,
     pub blue_contacts: BTreeMap<String, Contact>,
     pub red_contacts: BTreeMap<String, Contact>,
+    pub objective_holder: Option<Side>,
+    pub hold_ticks: u32,
+    pub outcome: Option<Outcome>,
 }
 
 impl World {
@@ -512,6 +530,11 @@ impl World {
             plan: self.plan.clone(),
             active_branch: self.active_branch.clone(),
             red_posture: self.red_agent.posture,
+            outcome: self.outcome.as_ref().map(|outcome| OutcomeView {
+                winner: outcome.winner,
+                reason: outcome.reason.clone(),
+                ended_at: outcome.ended_at,
+            }),
             objective: ObjectiveView {
                 x: OBJECTIVE_X,
                 y: OBJECTIVE_Y,
@@ -547,6 +570,16 @@ impl World {
             self.red_agent.posture,
             self.red_agent.reserve_committed as u8,
             self.rng.state()
+        ));
+        s.push_str(&format!(
+            "objective={:?}:{}:outcome={:?}|",
+            self.objective_holder,
+            self.hold_ticks,
+            self.outcome.as_ref().map(|outcome| (
+                outcome.winner,
+                outcome.reason.as_str(),
+                outcome.ended_at
+            ))
         ));
 
         for (label, contacts) in [("blue", &self.blue_contacts), ("red", &self.red_contacts)] {
@@ -619,6 +652,7 @@ pub struct SessionView {
     pub plan: Option<PlanView>,
     pub active_branch: Option<ActiveBranchView>,
     pub red_posture: RedPosture,
+    pub outcome: Option<OutcomeView>,
     pub objective: ObjectiveView,
 }
 

@@ -165,6 +165,7 @@ export const demoSession: SessionView = {
   plan: demoPlan,
   activeBranch: null,
   redPosture: "hold",
+  outcome: null,
   objective: { x: 22, y: 6, label: "3 号高地" },
 };
 

@@ -34,17 +34,12 @@ pub fn step_world(world: &mut World) {
     logistics(world);
     decay_suppression(world);
 
+    check_end_conditions(world);
     world.hash = world.compute_hash();
-
-    if world.tick >= MAX_TICKS {
-        world.status = RunStatus::Finished;
-        world.push_event(EventKind::Status, "演习结束：达到规定时长 120 分钟。", None);
-        world.hash = world.compute_hash();
-    }
 }
 
 pub fn verify_determinism(seed: u64, steps: u32) -> DeterminismReport {
-    let steps = steps.min(MAX_TICKS);
+    let steps = steps.min(600);
     let mut a = build_demo_world(seed);
     let mut b = build_demo_world(seed);
 
@@ -111,6 +106,95 @@ fn apply_commands(world: &mut World) {
             };
             world.push_event(EventKind::Status, text, Some(&unit_id));
         }
+    }
+}
+
+const HOLD_TICKS: u32 = 30;
+
+fn check_end_conditions(world: &mut World) {
+    if world.status == RunStatus::Finished {
+        return;
+    }
+
+    let blue_combat = combat_elements(world, Side::Blue);
+    let red_combat = combat_elements(world, Side::Red);
+    let blue_control = controls_objective(world, Side::Blue);
+    let red_control = controls_objective(world, Side::Red);
+
+    let holder = match (blue_control, red_control) {
+        (true, false) => Some(Side::Blue),
+        (false, true) => Some(Side::Red),
+        _ => None,
+    };
+
+    match holder {
+        Some(side) if world.objective_holder == Some(side) => {
+            world.hold_ticks += 1;
+        }
+        Some(side) => {
+            world.objective_holder = Some(side);
+            world.hold_ticks = 1;
+        }
+        None => {
+            world.objective_holder = None;
+            world.hold_ticks = 0;
+        }
+    }
+
+    if blue_combat == 0 && red_combat == 0 {
+        finish(world, None, "双方均失去战斗力。".to_string());
+    } else if blue_combat == 0 {
+        finish(world, Some(Side::Red), "蓝方完全失去战斗力。".to_string());
+    } else if red_combat == 0 {
+        finish(world, Some(Side::Blue), "红方完全失去战斗力。".to_string());
+    } else if let Some(side) = holder
+        && world.hold_ticks >= HOLD_TICKS
+    {
+        finish(
+            world,
+            Some(side),
+            format!(
+                "{}控制 3 号高地并巩固 {} 分钟，友军增援到达。",
+                side_label(side),
+                HOLD_TICKS
+            ),
+        );
+    }
+}
+
+fn finish(world: &mut World, winner: Option<Side>, reason: String) {
+    world.status = RunStatus::Finished;
+    world.outcome = Some(Outcome {
+        winner,
+        reason: reason.clone(),
+        ended_at: world.tick,
+    });
+    world.push_event(EventKind::Status, format!("演习结束：{reason}"), None);
+}
+
+fn combat_elements(world: &World, side: Side) -> u32 {
+    world
+        .units
+        .iter()
+        .filter(|unit| unit.side == side)
+        .flat_map(|unit| unit.elements.iter())
+        .filter(|element| !element.destroyed && element.kind.weapon_range() > 0)
+        .count() as u32
+}
+
+fn controls_objective(world: &World, side: Side) -> bool {
+    world.units.iter().any(|unit| {
+        unit.side == side
+            && unit.has_operational()
+            && (unit.x - OBJECTIVE_X).abs() <= 1
+            && (unit.y - OBJECTIVE_Y).abs() <= 1
+    })
+}
+
+fn side_label(side: Side) -> &'static str {
+    match side {
+        Side::Blue => "蓝方",
+        Side::Red => "红方",
     }
 }
 
@@ -631,15 +715,91 @@ mod tests {
     #[test]
     fn full_run_produces_combat_events_and_finishes() {
         let mut world = build_demo_world(42);
-        for _ in 0..MAX_TICKS {
+        for _ in 0..600 {
             step_world(&mut world);
+            if world.status == RunStatus::Finished {
+                break;
+            }
         }
 
         assert_eq!(world.status, RunStatus::Finished);
+        assert!(world.outcome.is_some());
         assert!(world.events.iter().any(|event| matches!(
             event.kind,
             EventKind::Damage | EventKind::Destroyed | EventKind::Casualty
         )));
+    }
+
+    #[test]
+    fn annihilation_ends_the_run() {
+        let mut world = build_demo_world(42);
+        for unit in world.units.iter_mut().filter(|unit| unit.side == Side::Red) {
+            for element in &mut unit.elements {
+                element.destroyed = true;
+            }
+        }
+
+        step_world(&mut world);
+
+        assert_eq!(world.status, RunStatus::Finished);
+        let outcome = world.outcome.as_ref().expect("outcome");
+        assert_eq!(outcome.winner, Some(Side::Blue));
+        assert!(outcome.reason.contains("失去战斗力"));
+    }
+
+    #[test]
+    fn holding_the_objective_ends_with_reinforcements() {
+        let mut world = build_demo_world(42);
+        for unit in world.units.iter_mut() {
+            unit.order = OrderKind::Hold;
+            unit.target = (unit.x, unit.y);
+        }
+        if let Some(blue) = world.units.iter_mut().find(|unit| unit.id == "blue-1") {
+            blue.x = OBJECTIVE_X;
+            blue.y = OBJECTIVE_Y;
+        }
+        for unit in world.units.iter_mut().filter(|unit| unit.side == Side::Red) {
+            unit.x = 29;
+            unit.y = 19;
+        }
+        world.pending_commands.clear();
+
+        for _ in 0..40 {
+            step_world(&mut world);
+            if world.status == RunStatus::Finished {
+                break;
+            }
+        }
+
+        assert_eq!(world.status, RunStatus::Finished);
+        let outcome = world.outcome.as_ref().expect("outcome");
+        assert_eq!(outcome.winner, Some(Side::Blue));
+        assert!(outcome.reason.contains("增援"));
+    }
+
+    #[test]
+    fn a_quiet_scenario_does_not_end_at_120_minutes() {
+        let mut world = build_demo_world(42);
+        world.pending_commands.clear();
+        for unit in &mut world.units {
+            unit.order = OrderKind::Hold;
+            unit.target = (unit.x, unit.y);
+            for element in &mut unit.elements {
+                element.sensors = SubsystemState::Disabled;
+            }
+        }
+        if let Some(unit) = world.units.iter_mut().find(|unit| unit.id == "blue-1") {
+            unit.x = 4;
+            unit.y = 15;
+        }
+
+        for _ in 0..130 {
+            step_world(&mut world);
+        }
+
+        assert!(world.tick > 120);
+        assert_eq!(world.status, RunStatus::Running);
+        assert!(world.outcome.is_none());
     }
 
     #[test]

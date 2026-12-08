@@ -10,6 +10,12 @@ export type RunStatus = "ready" | "running" | "finished";
 export type RedPosture = "hold" | "counterattack" | "withdraw";
 export type ContactQuality = "detected" | "identified";
 
+export interface OutcomeView {
+  winner: Side | null;
+  reason: string;
+  endedAt: number;
+}
+
 export interface ContactView {
   unitId: string;
   side: Side;
@@ -109,6 +115,7 @@ export interface SessionView {
   plan: PlanView | null;
   activeBranch: ActiveBranchView | null;
   redPosture: RedPosture;
+  outcome: OutcomeView | null;
   objective: ObjectiveView;
 }
 

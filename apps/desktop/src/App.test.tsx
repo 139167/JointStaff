@@ -156,6 +156,31 @@ describe("JointStaff desktop shell", () => {
     expect(screen.getByText("蓝方第 1 坦克排")).toBeInTheDocument();
   });
 
+  it("shows the dynamic end result", async () => {
+    invokeMock.mockImplementation((command: string) => {
+      if (command === "get_world") {
+        return Promise.resolve({
+          ...demoSession,
+          tick: 87,
+          status: "finished" as const,
+          outcome: {
+            winner: "blue" as const,
+            reason: "红方完全失去战斗力。",
+            endedAt: 87,
+          },
+        });
+      }
+      return Promise.reject(new Error(`unexpected command: ${command}`));
+    });
+
+    render(<App />);
+
+    expect(await screen.findByText("蓝方胜利")).toBeInTheDocument();
+    expect(screen.getByText(/红方完全失去战斗力/)).toBeInTheDocument();
+    expect(screen.getByText("已结束")).toBeInTheDocument();
+    expect(screen.getByText("T+087")).toBeInTheDocument();
+  });
+
   it("renders the event log", async () => {
     render(<App />);
 

@@ -13,7 +13,7 @@ import { PlanPanel } from "./components/PlanPanel";
 import { UnitInspector } from "./components/UnitInspector";
 import { UnitList } from "./components/UnitList";
 import type { DeterminismReport, SessionView } from "./types";
-import { RED_POSTURE_LABEL } from "./labels";
+import { RED_POSTURE_LABEL, SIDE_LABEL } from "./labels";
 import "./App.css";
 
 const STATUS_LABEL: Record<SessionView["status"], string> = {
@@ -138,7 +138,6 @@ function App() {
           </span>
           <span className="tick-readout">
             T+{String(session?.tick ?? 0).padStart(3, "0")}
-            <em>/120</em>
           </span>
           <div className="view-toggle" role="group" aria-label="视角">
             <button
@@ -181,6 +180,23 @@ function App() {
           <button type="button" className="banner-close" onClick={() => setError(null)}>
             ×
           </button>
+        </div>
+      )}
+
+      {session?.outcome && (
+        <div
+          className={`banner ${
+            session.outcome.winner ? "banner-ok" : "banner-error"
+          }`}
+        >
+          <strong>
+            {session.outcome.winner
+              ? `${SIDE_LABEL[session.outcome.winner]}胜利`
+              : "平局"}
+          </strong>
+          <span>
+            {session.outcome.reason} T+{session.outcome.endedAt}
+          </span>
         </div>
       )}
 
@@ -308,7 +324,7 @@ function App() {
       <footer className="app-footer">
         <span>固定步长 1 分钟 · 种子 {session?.seed ?? 42} · 无血条裁决</span>
         <span className="muted">
-          当前版本：单机营级演示；计划已编译为命令表，局域网协作与分支预案在后续里程碑接入。
+          当前版本：单机营级演示；动态结束条件（歼灭/占领巩固/增援到达），局域网协作在后续里程碑接入。
         </span>
       </footer>
     </div>
