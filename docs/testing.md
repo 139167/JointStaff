@@ -30,7 +30,7 @@ npm run build
 npm run tauri build -- --bundles app
 ```
 
-## 3. 内核测试（26 个）
+## 3. 内核测试（27 个）
 
 | 测试 | 证明 |
 |---|---|
@@ -42,7 +42,7 @@ npm run tauri build -- --bundles app
 | `state_hash_changes_after_the_first_tick` | 哈希确实随状态变化，不是常量 |
 | `every_damaged_element_is_still_a_concrete_entity` | 战损落到具体元素 ID，仍可枚举、可解释 |
 
-结果：26 passed / 0 failed（`cargo test` 约 0.18s）。
+结果：27 passed / 0 failed（`cargo test` 约 0.21s）。
 
 ## 4. 界面测试（11 个）
 
@@ -68,7 +68,7 @@ Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` �
 
 - `npm run build`：`tsc` 通过，Vite 产物约 235KB JS / 11KB CSS；
 - `cargo clippy`：Tauri app 与引擎均通过；
-- `npm run tauri build -- --debug --bundles app`：debug 构建成功（磁盘限制），`JointStaff.app` 约 22.25MB；
+- `npm run tauri build -- --debug --bundles app`：debug 构建成功（磁盘限制），`JointStaff.app` 约 22.30MB；
 - 压缩包：`release/JointStaff-0.1.0-macos-arm64.zip`，`unzip -t` 无错误；
 - 冒烟：`open JointStaff.app` 后进程存活，手动关闭。
 
@@ -122,7 +122,8 @@ Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` �
 | 测试 | 证明 |
 |---|---|
 | `annihilation_ends_the_run` | 一方全灭时立即结束 |
-| `holding_the_objective_ends_with_reinforcements` | 单独控制高地 30 分钟后以增援到达结束 |
+| `holding_the_objective_ends_with_reinforcements` | 控制 30 分钟后生成增援，增援到达高地后结束 |
+| `reinforcements_spawn_only_once` | 增援只生成一次 |
 | `a_quiet_scenario_does_not_end_at_120_minutes` | 没有战斗和控制时不会在 120 分钟自动结束 |
 
 ## 7. 尚未覆盖

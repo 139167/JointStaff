@@ -9,7 +9,7 @@ pub const MAX_TICKS: u32 = 120;
 pub const OBJECTIVE_X: i32 = 22;
 pub const OBJECTIVE_Y: i32 = 6;
 
-#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[derive(Clone, Copy, Debug, PartialEq, Eq, PartialOrd, Ord, Serialize)]
 #[serde(rename_all = "lowercase")]
 pub enum Side {
     Blue,
@@ -458,6 +458,7 @@ pub struct World {
     pub objective_holder: Option<Side>,
     pub hold_ticks: u32,
     pub outcome: Option<Outcome>,
+    pub reinforcements_spawned: BTreeSet<Side>,
 }
 
 impl World {
@@ -572,9 +573,10 @@ impl World {
             self.rng.state()
         ));
         s.push_str(&format!(
-            "objective={:?}:{}:outcome={:?}|",
+            "objective={:?}:{}:spawned={:?}:outcome={:?}|",
             self.objective_holder,
             self.hold_ticks,
+            self.reinforcements_spawned,
             self.outcome.as_ref().map(|outcome| (
                 outcome.winner,
                 outcome.reason.as_str(),

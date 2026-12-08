@@ -31,6 +31,7 @@ pub fn build_demo_world(seed: u64) -> World {
         objective_holder: None,
         hold_ticks: 0,
         outcome: None,
+        reinforcements_spawned: BTreeSet::new(),
     };
 
     world.push_event(
@@ -66,6 +67,33 @@ pub fn build_demo_world(seed: u64) -> World {
 
     world.hash = world.compute_hash();
     world
+}
+
+pub fn spawn_reinforcement(world: &mut World, side: Side) {
+    let (id, name, x, y) = match side {
+        Side::Blue => ("blue-reinforcement", "蓝方增援坦克排", 3, 13),
+        Side::Red => ("red-reinforcement", "红方增援坦克连", 27, 5),
+    };
+
+    if world.units.iter().any(|unit| unit.id == id) {
+        return;
+    }
+
+    world.units.push(unit(
+        id,
+        name,
+        side,
+        Echelon::Platoon,
+        (x, y),
+        OrderKind::Move,
+        (OBJECTIVE_X, OBJECTIVE_Y),
+        &[ElementKind::Tank, ElementKind::Tank],
+    ));
+    world.push_event(
+        EventKind::Status,
+        format!("{name}进入战场，向 3 号高地机动。"),
+        Some(id),
+    );
 }
 
 fn build_terrain() -> Vec<Terrain> {

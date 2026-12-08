@@ -143,22 +143,43 @@ fn check_end_conditions(world: &mut World) {
 
     if blue_combat == 0 && red_combat == 0 {
         finish(world, None, "双方均失去战斗力。".to_string());
-    } else if blue_combat == 0 {
+        return;
+    }
+    if blue_combat == 0 {
         finish(world, Some(Side::Red), "蓝方完全失去战斗力。".to_string());
-    } else if red_combat == 0 {
+        return;
+    }
+    if red_combat == 0 {
         finish(world, Some(Side::Blue), "红方完全失去战斗力。".to_string());
-    } else if let Some(side) = holder
+        return;
+    }
+
+    if let Some(side) = holder
         && world.hold_ticks >= HOLD_TICKS
+        && !world.reinforcements_spawned.contains(&side)
     {
-        finish(
-            world,
-            Some(side),
-            format!(
-                "{}控制 3 号高地并巩固 {} 分钟，友军增援到达。",
-                side_label(side),
-                HOLD_TICKS
-            ),
-        );
+        crate::scenario::spawn_reinforcement(world, side);
+        world.reinforcements_spawned.insert(side);
+    }
+
+    if let Some(side) = holder {
+        let reinforcement_id = match side {
+            Side::Blue => "blue-reinforcement",
+            Side::Red => "red-reinforcement",
+        };
+        let arrived = world.units.iter().any(|unit| {
+            unit.id == reinforcement_id
+                && unit.has_operational()
+                && (unit.x - OBJECTIVE_X).abs() <= 1
+                && (unit.y - OBJECTIVE_Y).abs() <= 1
+        });
+        if arrived {
+            finish(
+                world,
+                Some(side),
+                format!("{}增援部队到达并接防 3 号高地。", side_label(side)),
+            );
+        }
     }
 }
 
@@ -764,17 +785,72 @@ mod tests {
         }
         world.pending_commands.clear();
 
-        for _ in 0..40 {
+        let mut saw_reinforcement = false;
+        for _ in 0..120 {
             step_world(&mut world);
+            if world
+                .units
+                .iter()
+                .any(|unit| unit.id == "blue-reinforcement")
+            {
+                saw_reinforcement = true;
+            }
             if world.status == RunStatus::Finished {
                 break;
             }
         }
 
+        assert!(
+            saw_reinforcement,
+            "a reinforcement unit should enter the map"
+        );
         assert_eq!(world.status, RunStatus::Finished);
         let outcome = world.outcome.as_ref().expect("outcome");
         assert_eq!(outcome.winner, Some(Side::Blue));
-        assert!(outcome.reason.contains("增援"));
+        assert!(outcome.reason.contains("增援部队到达"));
+    }
+
+    #[test]
+    fn reinforcements_spawn_only_once() {
+        let mut world = build_demo_world(42);
+        for unit in world.units.iter_mut() {
+            unit.order = OrderKind::Hold;
+            unit.target = (unit.x, unit.y);
+        }
+        if let Some(blue) = world.units.iter_mut().find(|unit| unit.id == "blue-1") {
+            blue.x = OBJECTIVE_X;
+            blue.y = OBJECTIVE_Y;
+        }
+        for unit in world.units.iter_mut().filter(|unit| unit.side == Side::Red) {
+            unit.x = 29;
+            unit.y = 19;
+        }
+        world.pending_commands.clear();
+
+        for _ in 0..35 {
+            step_world(&mut world);
+        }
+
+        assert_eq!(
+            world
+                .units
+                .iter()
+                .filter(|unit| unit.id == "blue-reinforcement")
+                .count(),
+            1
+        );
+
+        for _ in 0..5 {
+            step_world(&mut world);
+        }
+        assert_eq!(
+            world
+                .units
+                .iter()
+                .filter(|unit| unit.id == "blue-reinforcement")
+                .count(),
+            1
+        );
     }
 
     #[test]
