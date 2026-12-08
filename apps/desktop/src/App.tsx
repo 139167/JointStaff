@@ -1,5 +1,11 @@
 import { useCallback, useEffect, useRef, useState } from "react";
-import { getWorld, resetWorld, stepWorld, verifyDeterminism } from "./api";
+import {
+  getWorld,
+  injectEvent,
+  resetWorld,
+  stepWorld,
+  verifyDeterminism,
+} from "./api";
 import { EventLog } from "./components/EventLog";
 import { MapCanvas, TERRAIN_LEGEND } from "./components/MapCanvas";
 import { PlanPanel } from "./components/PlanPanel";
@@ -68,6 +74,20 @@ function App() {
       setError(null);
     } catch (cause: unknown) {
       setError(`重置失败：${String(cause)}`);
+    }
+  };
+
+  const handleInject = async (key: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      setSession(await injectEvent(key));
+    } catch (cause: unknown) {
+      setError(`注入事件失败：${String(cause)}`);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
     }
   };
 
@@ -228,7 +248,9 @@ function App() {
             <div className="sidebar-scroll">
               <PlanPanel
                 plan={session?.plan ?? null}
+                activeBranch={session?.activeBranch ?? null}
                 onSelectUnit={setSelectedUnitId}
+                onInject={(key) => void handleInject(key)}
               />
             </div>
           )}

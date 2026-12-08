@@ -1,10 +1,18 @@
 import { useState } from "react";
 import { TASK_KIND_LABEL } from "../labels";
-import type { PlanView, ScheduleEntry } from "../types";
+import type {
+  ActiveBranchView,
+  DecisionPointView,
+  PlanView,
+  ScheduleEntry,
+  Trigger,
+} from "../types";
 
 interface Props {
   plan: PlanView | null;
+  activeBranch: ActiveBranchView | null;
   onSelectUnit: (id: string) => void;
+  onInject?: (key: string) => void;
 }
 
 const TOTAL_MINUTES = 120;
@@ -20,7 +28,7 @@ const CONFLICT_LABEL: Record<string, string> = {
   empty_window: "时间窗为空",
 };
 
-export function PlanPanel({ plan, onSelectUnit }: Props) {
+export function PlanPanel({ plan, activeBranch, onSelectUnit, onInject }: Props) {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
   if (!plan) {
@@ -71,6 +79,12 @@ export function PlanPanel({ plan, onSelectUnit }: Props) {
         <div className="plan-ok">没有排程冲突，命令表已生成。</div>
       )}
 
+      <DecisionSection
+        decisionPoints={plan.decisionPoints}
+        activeBranch={activeBranch}
+        onInject={onInject}
+      />
+
       <div className="gantt">
         <div className="gantt-scale">
           <span className="gantt-label">任务 / 单位</span>
@@ -100,6 +114,23 @@ export function PlanPanel({ plan, onSelectUnit }: Props) {
         ))}
       </div>
 
+      {activeBranch && (
+        <section className="active-branch">
+          <header>
+            <strong>已激活：{activeBranch.name}</strong>
+            <span>T+{activeBranch.activatedAt}</span>
+          </header>
+          {activeBranch.entries.map((entry) => (
+            <div key={entry.taskId} className="active-branch-row">
+              <span>{entry.taskName}</span>
+              <em>
+                {entry.unitName} · T+{entry.start}–{entry.end}
+              </em>
+            </div>
+          ))}
+        </section>
+      )}
+
       {selected && <PlanDetail entry={selected} />}
 
       {plan.assumptions.length > 0 && (
@@ -114,6 +145,57 @@ export function PlanPanel({ plan, onSelectUnit }: Props) {
       )}
     </div>
   );
+}
+
+function DecisionSection({
+  decisionPoints,
+  activeBranch,
+  onInject,
+}: {
+  decisionPoints: DecisionPointView[];
+  activeBranch: ActiveBranchView | null;
+  onInject?: (key: string) => void;
+}) {
+  if (decisionPoints.length === 0) return null;
+
+  return (
+    <section className="plan-decisions">
+      <h4>决策点与预案</h4>
+      {decisionPoints.map((point) => {
+        const active = activeBranch?.id === point.branchId;
+        return (
+          <div key={point.id} className={`decision ${active ? "active" : ""}`}>
+            <div className="decision-main">
+              <strong>{point.name}</strong>
+              <p>
+                {point.branchName} · {triggerLabel(point.trigger)}
+              </p>
+            </div>
+            {active ? (
+              <span className="active-badge">已激活</span>
+            ) : (
+              point.trigger.event && (
+                <button
+                  type="button"
+                  className="inject-button"
+                  onClick={() => onInject?.(point.trigger.event as string)}
+                >
+                  注入
+                </button>
+              )
+            )}
+          </div>
+        );
+      })}
+    </section>
+  );
+}
+
+function triggerLabel(trigger: Trigger): string {
+  const parts: string[] = [];
+  if (trigger.atTick !== null) parts.push(`T+${trigger.atTick}`);
+  if (trigger.event) parts.push(`事件 ${trigger.event}`);
+  return parts.length > 0 ? parts.join(" 或 ") : "手动触发";
 }
 
 function GanttRow({

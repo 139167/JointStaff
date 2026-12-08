@@ -1,7 +1,8 @@
 use std::sync::Mutex;
 
 use jointstaff_engine::{
-    DeterminismReport, RunStatus, SessionView, World, build_demo_world, step_world as engine_step,
+    DeterminismReport, EventKind, RunStatus, SessionView, World, activate_due_branches,
+    build_demo_world, step_world as engine_step,
 };
 use tauri::State;
 
@@ -37,6 +38,16 @@ fn step_world(state: State<'_, AppState>, steps: u32) -> SessionView {
 }
 
 #[tauri::command]
+fn inject_event(state: State<'_, AppState>, key: String) -> SessionView {
+    let mut world = state.world.lock().expect("world lock poisoned");
+    if world.injected_events.insert(key.clone()) {
+        world.push_event(EventKind::Status, format!("导调注入：{key}"), None);
+        activate_due_branches(&mut world);
+    }
+    world.view()
+}
+
+#[tauri::command]
 fn verify_determinism(steps: u32) -> DeterminismReport {
     jointstaff_engine::verify_determinism(DEMO_SEED, steps)
 }
@@ -52,6 +63,7 @@ pub fn run() {
             get_world,
             reset_world,
             step_world,
+            inject_event,
             verify_determinism
         ])
         .run(tauri::generate_context!())

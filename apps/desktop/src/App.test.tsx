@@ -25,6 +25,18 @@ describe("JointStaff desktop shell", () => {
           });
         case "verify_determinism":
           return Promise.resolve(determinismReport);
+        case "inject_event":
+          return Promise.resolve({
+            ...demoSession,
+            status: "running",
+            activeBranch: {
+              id: "b1",
+              name: "抗反冲击预案",
+              activatedAt: 0,
+              conflicts: [],
+              entries: [demoSession.plan!.entries[0]],
+            },
+          });
         default:
           return Promise.reject(new Error(`unexpected command: ${command}`));
       }
@@ -94,6 +106,22 @@ describe("JointStaff desktop shell", () => {
     ).toBeInTheDocument();
     expect(screen.getByText("前置任务完成 30")).toBeInTheDocument();
     expect(screen.getByText("计划假设")).toBeInTheDocument();
+  });
+
+  it("injects a controller event and shows the activated branch", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText("蓝方第 1 坦克排");
+    await user.click(screen.getByRole("button", { name: /计划/ }));
+    await user.click(screen.getByRole("button", { name: "注入" }));
+
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("inject_event", {
+        key: "red_reserve",
+      });
+    });
+    expect(await screen.findByText("已激活：抗反冲击预案")).toBeInTheDocument();
   });
 
   it("renders the event log", async () => {

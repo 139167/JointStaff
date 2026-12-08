@@ -8,6 +8,7 @@ describe("PlanPanel", () => {
   it("renders conflicts and a clickable schedule row", async () => {
     const user = userEvent.setup();
     const onSelectUnit = vi.fn();
+    const onInject = vi.fn();
 
     render(
       <PlanPanel
@@ -21,7 +22,9 @@ describe("PlanPanel", () => {
             },
           ],
         }}
+        activeBranch={null}
         onSelectUnit={onSelectUnit}
+        onInject={onInject}
       />,
     );
 
@@ -32,5 +35,39 @@ describe("PlanPanel", () => {
     await user.click(screen.getByText("夺取 3 号高地"));
     expect(onSelectUnit).toHaveBeenCalledWith("blue-1");
     expect(screen.getByText(/余量 32 分钟/)).toBeInTheDocument();
+    expect(screen.getByText("决策点与预案")).toBeInTheDocument();
+
+    await user.click(screen.getByRole("button", { name: "注入" }));
+    expect(onInject).toHaveBeenCalledWith("red_reserve");
+  });
+
+  it("shows the activated branch and its tasks", () => {
+    render(
+      <PlanPanel
+        plan={demoPlan}
+        activeBranch={{
+          id: "b1",
+          name: "抗反冲击预案",
+          activatedAt: 70,
+          conflicts: [],
+          entries: [
+            {
+              ...demoPlan.entries[0],
+              taskId: "b1-t1",
+              taskName: "高地抗反冲击",
+              start: 70,
+              end: 115,
+            },
+          ],
+        }}
+        onSelectUnit={vi.fn()}
+      />,
+    );
+
+    expect(screen.getByText("已激活：抗反冲击预案")).toBeInTheDocument();
+    expect(screen.getByText("T+70")).toBeInTheDocument();
+    expect(screen.getByText("高地抗反冲击")).toBeInTheDocument();
+    expect(screen.getByText("已激活")).toBeInTheDocument();
+    expect(screen.queryByRole("button", { name: "注入" })).not.toBeInTheDocument();
   });
 });

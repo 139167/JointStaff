@@ -10,3 +10,6 @@ export const stepWorld = (steps: number): Promise<SessionView> =>
 
 export const verifyDeterminism = (steps: number): Promise<DeterminismReport> =>
   invoke("verify_determinism", { steps });
+
+export const injectEvent = (key: string): Promise<SessionView> =>
+  invoke("inject_event", { key });

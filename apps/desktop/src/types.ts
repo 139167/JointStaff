@@ -93,6 +93,7 @@ export interface SessionView {
   status: RunStatus;
   seed: number;
   plan: PlanView | null;
+  activeBranch: ActiveBranchView | null;
   objective: ObjectiveView;
 }
 
@@ -144,6 +145,35 @@ export interface PlanConflict {
   message: string;
 }
 
+export interface Trigger {
+  atTick: number | null;
+  event: string | null;
+}
+
+export interface BranchSummary {
+  id: string;
+  name: string;
+  description: string;
+  taskCount: number;
+}
+
+export interface DecisionPointView {
+  id: string;
+  name: string;
+  trigger: Trigger;
+  branchId: string;
+  branchName: string;
+  active: boolean;
+}
+
+export interface ActiveBranchView {
+  id: string;
+  name: string;
+  activatedAt: number;
+  entries: ScheduleEntry[];
+  conflicts: PlanConflict[];
+}
+
 export interface PlanView {
   id: string;
   version: number;
@@ -152,6 +182,8 @@ export interface PlanView {
   totalTasks: number;
   scheduledTasks: number;
   assumptions: string[];
+  branches: BranchSummary[];
+  decisionPoints: DecisionPointView[];
   entries: ScheduleEntry[];
   conflicts: PlanConflict[];
 }

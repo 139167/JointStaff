@@ -75,6 +75,24 @@ export const demoPlan: PlanView = {
   totalTasks: 2,
   scheduledTasks: 2,
   assumptions: ["红方主阵地仍在 3 号高地及其东侧。"],
+  branches: [
+    {
+      id: "b1",
+      name: "抗反冲击预案",
+      description: "发现红方预备队投入后转入防御。",
+      taskCount: 2,
+    },
+  ],
+  decisionPoints: [
+    {
+      id: "dp1",
+      name: "红方预备队是否投入",
+      trigger: { atTick: 70, event: "red_reserve" },
+      branchId: "b1",
+      branchName: "抗反冲击预案",
+      active: false,
+    },
+  ],
   conflicts: [],
   entries: [
     {
@@ -143,6 +161,7 @@ export const demoSession: SessionView = {
   status: "ready",
   seed: 42,
   plan: demoPlan,
+  activeBranch: null,
   objective: { x: 22, y: 6, label: "3 号高地" },
 };
 
