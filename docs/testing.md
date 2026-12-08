@@ -30,7 +30,7 @@ npm run build
 npm run tauri build -- --bundles app
 ```
 
-## 3. 内核测试（13 个）
+## 3. 内核测试（16 个）
 
 | 测试 | 证明 |
 |---|---|
@@ -42,9 +42,9 @@ npm run tauri build -- --bundles app
 | `state_hash_changes_after_the_first_tick` | 哈希确实随状态变化，不是常量 |
 | `every_damaged_element_is_still_a_concrete_entity` | 战损落到具体元素 ID，仍可枚举、可解释 |
 
-结果：13 passed / 0 failed（`cargo test` 约 0.13s）。
+结果：16 passed / 0 failed（`cargo test` 约 0.20s）。
 
-## 4. 界面测试（7 个）
+## 4. 界面测试（9 个）
 
 | 测试 | 证明 |
 |---|---|
@@ -55,16 +55,18 @@ npm run tauri build -- --bundles app
 | 事件流 | 初始演习事件与“推演记录”标题渲染 |
 | 计划页 | 编译计划、甘特、任务解释与假设正常显示 |
 | 计划冲突 | 冲突数量、类型和“排不下”说明正常显示 |
+| 导调注入 | 点“注入”以 `red_reserve` 调用命令并显示激活分支 |
+| 激活分支 | 显示已激活预案、激活时刻与分支任务 |
 
 Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` 做了最小 stub，避免测试依赖真实 WebView。
 
-结果：7 passed / 0 failed（约 1.3–1.8s）。
+结果：9 passed / 0 failed（约 1.6–2.5s）。
 
 ## 5. 构建与打包
 
 - `npm run build`：`tsc` 通过，Vite 产物约 235KB JS / 11KB CSS；
 - `cargo clippy`：Tauri app 与引擎均通过；
-- `npm run tauri build -- --bundles app`：release 构建成功，`JointStaff.app` 约 4.35MB；
+- `npm run tauri build -- --bundles app`：release 构建成功，`JointStaff.app` 约 4.39MB；
 - 压缩包：`release/JointStaff-0.1.0-macos-arm64.zip`，`unzip -t` 无错误；
 - 冒烟：`open JointStaff.app` 后进程存活，手动关闭。
 
@@ -81,7 +83,8 @@ Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` �
 7. 点“重置想定”，回到 `T+000`；
 8. 推到 120 分钟，状态变“已结束”，按钮禁用。
 
-## 6.1 计划编译测试（新增 6 个）
+## 6.1 计划编译测试（6 个）
+
 
 | 测试 | 证明 |
 |---|---|
@@ -91,12 +94,15 @@ Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` �
 | `cyclic_dependencies_are_reported` | 依赖环被拒绝 |
 | `routes_avoid_water_and_reject_water_targets` | A* 不穿水域，水域目标不可达 |
 | `scheduled_plan_commands_drive_units` | 命令表在 tick 上驱动单位并写“受领任务”事件 |
+| `time_trigger_activates_branch_and_cancels_future_commands` | T+70 激活分支并取消主计划未来命令 |
+| `injected_event_activates_branch_before_its_time` | 导调事件可在时间条件前提前激活 |
+| `branch_activation_is_deterministic` | 两局的分支激活结果与哈希一致 |
 
 ## 7. 尚未覆盖
 
 - 真实 WKWebView 的像素级/点击自动化（当前环境无屏幕录制权限）；
 - 局域网多节点、主机退出/重连；
-- 分支预案/预备队激活与“改计划—重编译”；
+- 感知触发、人工确认闸门与“改计划—重编译”；
 - 长时间/大规模性能基准（目前 6 个单位、120 步）；
 - 属性测试随机生成想定（后续用 `proptest`/`fast-check`）。
 
