@@ -9,7 +9,6 @@ use crate::model::*;
 
 pub const DECISION_INTERVAL: u32 = 5;
 const RED_RESERVE: &str = "red-reserve";
-const OBJECTIVE_RADIUS: i32 = 8;
 
 pub fn step_red(world: &mut World) {
     if world.tick == 0 || !world.tick.is_multiple_of(DECISION_INTERVAL) {
@@ -35,7 +34,8 @@ pub fn step_red(world: &mut World) {
     let blue_near = blue_contacts
         .iter()
         .filter(|contact| {
-            distance((contact.x, contact.y), (OBJECTIVE_X, OBJECTIVE_Y)) <= OBJECTIVE_RADIUS
+            distance((contact.x, contact.y), (OBJECTIVE_X, OBJECTIVE_Y))
+                <= world.red_profile.commit_radius
         })
         .count();
     let blue_on_objective = blue_contacts
@@ -50,7 +50,8 @@ pub fn step_red(world: &mut World) {
 
     let next = if red_elements == 0
         || (blue_seen > 0
-            && red_elements.saturating_mul(100) < blue_elements_estimate.saturating_mul(35))
+            && red_elements.saturating_mul(100)
+                < blue_elements_estimate.saturating_mul(world.red_profile.withdraw_ratio))
     {
         RedPosture::Withdraw
     } else if !world.red_agent.reserve_committed
@@ -67,7 +68,10 @@ pub fn step_red(world: &mut World) {
     }
 
     let mut reasons = vec![
-        format!("蓝方 {blue_near} 个作战单位距高地 {OBJECTIVE_RADIUS} 格内"),
+        format!(
+            "蓝方 {blue_near} 个作战单位距高地 {} 格内",
+            world.red_profile.commit_radius
+        ),
         format!(
             "红方可用装备 {red_elements}，估计蓝方约 {blue_elements_estimate}（接触 {blue_seen} 个）"
         ),

@@ -4,7 +4,20 @@ use super::model::*;
 use super::plan::Plan;
 use super::rng::Rng;
 
+pub fn default_red_profile() -> RedProfile {
+    RedProfile {
+        id: "red-standard".to_string(),
+        name: "常规防御".to_string(),
+        commit_radius: 8,
+        withdraw_ratio: 35,
+    }
+}
+
 pub fn build_scenario(seed: u64) -> World {
+    build_scenario_with_profile(seed, default_red_profile())
+}
+
+pub fn build_scenario_with_profile(seed: u64, profile: RedProfile) -> World {
     let mut world = World {
         tick: 0,
         seed,
@@ -27,6 +40,7 @@ pub fn build_scenario(seed: u64) -> World {
             reserve_committed: false,
             posture: RedPosture::Hold,
         },
+        red_profile: profile,
         blue_contacts: BTreeMap::new(),
         red_contacts: BTreeMap::new(),
         objective_holder: None,

@@ -14,14 +14,15 @@ fn main() {
     );
     for candidate in &report.candidates {
         println!(
-            "{} {:<22} score={:<5} winner={:?} ended={:<3} blue_losses={} red_losses={} conflicts={}",
+            "{} {:<22} robust={:<5} win_rate={:<4} worst={:<5} blue_losses={} red_losses={} runs={} conflicts={}",
             if candidate.selected { "*" } else { " " },
             candidate.name,
-            candidate.score,
-            candidate.winner,
-            candidate.ended_at,
+            candidate.robust_score,
+            candidate.win_rate,
+            candidate.worst_score,
             candidate.blue_losses,
             candidate.red_losses,
+            candidate.runs,
             candidate.conflicts
         );
     }

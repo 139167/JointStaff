@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { SIDE_LABEL, TASK_KIND_LABEL } from "../labels";
+import { TASK_KIND_LABEL } from "../labels";
 import type {
   ActiveBranchView,
   CoaReport,
@@ -189,12 +189,22 @@ function CoaSection({
             <strong>{candidate.name}</strong>
             <em>{candidate.tactic}</em>
           </div>
-          <div className="coa-metrics">
-            <span className="coa-number">{candidate.score}</span>
+          <div
+            className="coa-metrics"
+            title={candidate.variantScores
+              .map(
+                (variant) =>
+                  `${variant.variantName}: ${variant.wins}/${variant.runs} 胜，最差 ${variant.worstScore}`,
+              )
+              .join("；")}
+          >
+            <span className="coa-number">{candidate.robustScore}</span>
             <span>
-              {candidate.winner ? `${SIDE_LABEL[candidate.winner]}胜` : "未决"} · 蓝损{" "}
-              {candidate.blueLosses} / 红损 {candidate.redLosses} · T+
-              {candidate.endedAt}
+              胜率 {(candidate.winRate / 10).toFixed(0)}% · 最差{" "}
+              {candidate.worstScore} · {candidate.runs} 局
+            </span>
+            <span>
+              蓝损 {candidate.blueLosses} / 红损 {candidate.redLosses}
             </span>
           </div>
           <button

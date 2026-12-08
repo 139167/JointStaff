@@ -189,17 +189,31 @@ export interface DecisionPointView {
   active: boolean;
 }
 
+export interface CoaVariantScore {
+  variantId: string;
+  variantName: string;
+  runs: number;
+  wins: number;
+  avgScore: number;
+  worstScore: number;
+  avgBlueLosses: number;
+  avgRedLosses: number;
+}
+
 export interface CoaEvaluation {
   id: string;
   name: string;
   tactic: string;
   score: number;
-  winner: Side | null;
-  endedAt: number;
   blueLosses: number;
   redLosses: number;
   conflicts: number;
   selected: boolean;
+  robustScore: number;
+  winRate: number;
+  worstScore: number;
+  runs: number;
+  variantScores: CoaVariantScore[];
 }
 
 export interface CoaReport {

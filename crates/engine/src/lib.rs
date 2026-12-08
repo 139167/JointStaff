@@ -5,8 +5,10 @@
 //! produces events plus a reproducible state hash. The platform layer is
 //! responsible for I/O, plans, collaboration and replay.
 
+pub mod demo_pack;
 pub mod model;
 pub mod plan;
+pub mod planning;
 pub mod red;
 pub mod rng;
 pub mod scenario;

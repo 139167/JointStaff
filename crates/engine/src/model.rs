@@ -237,6 +237,15 @@ pub enum RedPosture {
     Withdraw,
 }
 
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct RedProfile {
+    pub id: String,
+    pub name: String,
+    pub commit_radius: i32,
+    pub withdraw_ratio: u32,
+}
+
 #[derive(Clone, Debug)]
 pub struct RedAgentState {
     pub reserve_committed: bool,
@@ -435,17 +444,33 @@ pub struct Event {
 
 #[derive(Clone, Debug, Serialize)]
 #[serde(rename_all = "camelCase")]
+pub struct CoaVariantScore {
+    pub variant_id: String,
+    pub variant_name: String,
+    pub runs: usize,
+    pub wins: usize,
+    pub avg_score: i32,
+    pub worst_score: i32,
+    pub avg_blue_losses: u32,
+    pub avg_red_losses: u32,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
 pub struct CoaEvaluation {
     pub id: String,
     pub name: String,
     pub tactic: String,
     pub score: i32,
-    pub winner: Option<Side>,
-    pub ended_at: u32,
     pub blue_losses: u32,
     pub red_losses: u32,
     pub conflicts: usize,
     pub selected: bool,
+    pub robust_score: i32,
+    pub win_rate: u32,
+    pub worst_score: i32,
+    pub runs: usize,
+    pub variant_scores: Vec<CoaVariantScore>,
 }
 
 #[derive(Clone, Debug, Serialize)]
@@ -476,6 +501,7 @@ pub struct World {
     pub injected_events: BTreeSet<String>,
     pub signals: BTreeSet<String>,
     pub red_agent: RedAgentState,
+    pub red_profile: RedProfile,
     pub blue_contacts: BTreeMap<String, Contact>,
     pub red_contacts: BTreeMap<String, Contact>,
     pub objective_holder: Option<Side>,
@@ -556,6 +582,7 @@ impl World {
             plan: self.plan.clone(),
             active_branch: self.active_branch.clone(),
             red_posture: self.red_agent.posture,
+            red_profile: self.red_profile.clone(),
             coa: self.coa.clone(),
             outcome: self.outcome.as_ref().map(|outcome| OutcomeView {
                 winner: outcome.winner,
@@ -587,7 +614,7 @@ impl World {
         let injected: Vec<&String> = self.injected_events.iter().collect();
         let signals: Vec<&String> = self.signals.iter().collect();
         s.push_str(&format!(
-            "v1|tick={}|status={:?}|plan={}|branch={}|injected={:?}|signals={:?}|red={:?}:{}|rng={:?}|",
+            "v1|tick={}|status={:?}|plan={}|branch={}|injected={:?}|signals={:?}|red={:?}:{}:{}|rng={:?}|",
             self.tick,
             self.status,
             plan_hash,
@@ -596,6 +623,7 @@ impl World {
             signals,
             self.red_agent.posture,
             self.red_agent.reserve_committed as u8,
+            self.red_profile.id,
             self.rng.state()
         ));
         s.push_str(&format!(
@@ -680,6 +708,7 @@ pub struct SessionView {
     pub plan: Option<PlanView>,
     pub active_branch: Option<ActiveBranchView>,
     pub red_posture: RedPosture,
+    pub red_profile: RedProfile,
     pub outcome: Option<OutcomeView>,
     pub coa: Option<CoaReport>,
     pub objective: ObjectiveView,
