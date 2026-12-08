@@ -19,7 +19,7 @@ mod tests {
         let generated = generate_plan(&base);
         let report = &generated.report;
 
-        assert_eq!(report.candidates.len(), 4);
+        assert_eq!(report.candidates.len(), 6);
         assert_eq!(
             report
                 .candidates

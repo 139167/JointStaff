@@ -11,54 +11,46 @@ use crate::planning::{
 };
 
 struct Tactic {
-    id: &'static str,
-    name: &'static str,
-    description: &'static str,
+    id: String,
+    name: String,
+    description: String,
     axis_first: (i32, i32),
     axis_second: (i32, i32),
     reserve_delay: u32,
 }
 
 fn tactics() -> Vec<Tactic> {
-    vec![
-        Tactic {
-            id: "coa-direct",
-            name: "正面牵制，东侧迂回",
-            description: "一排正面接敌，二排从东侧绕过城镇，预备队随后投入。",
-            axis_first: (18, 9),
-            axis_second: (24, 10),
-            reserve_delay: 45,
-        },
-        Tactic {
-            id: "coa-north",
-            name: "北侧隐蔽接近，双翼钳击",
-            description: "两排分别从北侧和东侧接近，利用林地遮蔽，预备队居中。",
-            axis_first: (17, 4),
-            axis_second: (24, 9),
-            reserve_delay: 50,
-        },
-        Tactic {
-            id: "coa-center",
-            name: "集中兵力，中央突破",
-            description: "两排沿道路并肩推进，预备队紧跟，追求最短时间拿下高地。",
-            axis_first: (18, 9),
-            axis_second: (19, 10),
-            reserve_delay: 40,
-        },
-        Tactic {
-            id: "coa-deep",
-            name: "远程迂回，断敌退路",
-            description: "一排远距离绕到东南，二排从北侧施压，预备队准备扩张战果。",
-            axis_first: (26, 12),
-            axis_second: (17, 4),
-            reserve_delay: 60,
-        },
-    ]
+    let axes = [
+        ("north", "北侧", (17, 4)),
+        ("east", "东侧", (24, 10)),
+        ("center", "中央", (18, 9)),
+    ];
+
+    let mut out = Vec::new();
+    for (first_index, first) in axes.iter().enumerate() {
+        for (second_index, second) in axes.iter().enumerate() {
+            if first_index == second_index {
+                continue;
+            }
+            out.push(Tactic {
+                id: format!("coa-{}-{}", first.0, second.0),
+                name: format!("{}主攻，{}策应", first.1, second.1),
+                description: format!(
+                    "{}方向为主攻，{}方向为策应；预备队在主攻展开后前出。",
+                    first.1, second.1
+                ),
+                axis_first: first.2,
+                axis_second: second.2,
+                reserve_delay: 40 + (first_index + second_index) as u32 * 5,
+            });
+        }
+    }
+    out
 }
 
 fn build_plan(tactic: &Tactic) -> Plan {
     let objective = (OBJECTIVE_X, OBJECTIVE_Y);
-    let plan_id = tactic.id.to_string();
+    let plan_id = tactic.id.clone();
 
     let tasks = vec![
         task(
@@ -319,9 +311,9 @@ impl CoaGenerator for DemoPack {
         tactics()
             .into_iter()
             .map(|tactic| CoaCandidate {
-                id: tactic.id.to_string(),
-                name: tactic.name.to_string(),
-                description: tactic.description.to_string(),
+                id: tactic.id.clone(),
+                name: tactic.name.clone(),
+                description: tactic.description.clone(),
                 plan: build_plan(&tactic),
             })
             .collect()

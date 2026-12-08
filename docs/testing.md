@@ -42,7 +42,7 @@ npm run tauri build -- --bundles app
 | `state_hash_changes_after_the_first_tick` | 哈希确实随状态变化，不是常量 |
 | `every_damaged_element_is_still_a_concrete_entity` | 战损落到具体元素 ID，仍可枚举、可解释 |
 
-结果：31 passed / 0 failed（`cargo test` 约 22s，含 24 局方案评估）。
+结果：31 passed / 0 failed（`cargo test` 约 32s，含 36 局方案评估）。
 
 ## 4. 界面测试（13 个）
 
@@ -70,7 +70,7 @@ Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` �
 
 - `npm run build`：`tsc` 通过，Vite 产物约 235KB JS / 11KB CSS；
 - `cargo clippy`：Tauri app 与引擎均通过；
-- `npm run tauri build -- --debug --bundles app`：debug 构建成功（磁盘限制），`JointStaff.app` 约 22.45MB；
+- `npm run tauri build -- --debug --bundles app`：debug 构建成功（磁盘限制），`JointStaff.app` 约 22.46MB；
 - 压缩包：`release/JointStaff-0.1.0-macos-arm64.zip`，`unzip -t` 无错误；
 - 冒烟：`open JointStaff.app` 后进程存活，手动关闭。
 
@@ -132,7 +132,7 @@ Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` �
 
 | 测试 | 证明 |
 |---|---|
-| `staff_generates_robust_evaluations_and_selects_one` | 4 个方案 × 3 红方 × 2 种子，选中稳健分最高 |
+| `staff_generates_robust_evaluations_and_selects_one` | 6 个轴线组合 × 3 红方 × 2 种子，选中稳健分最高 |
 | `staff_selection_is_deterministic` | 同一想定两次生成选择一致 |
 | `generated_plan_is_applied_and_has_no_conflicts` | 选中方案进入世界、无冲突 |
 | `framework_evaluates_any_generator_without_domain_templates` | 换一个只实现 trait 的生成器，框架仍可评估 |

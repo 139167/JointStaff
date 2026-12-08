@@ -11,7 +11,7 @@ committed; they are produced on the target machine and shared out-of-band.
 Checksum:
 
 ```
-523f1b839857e4025e816c55744b30b06441f78046830ae6d460000e2651f3fe  JointStaff-0.1.0-macos-arm64.zip
+24881a90686309c0ba6686b200d9b5f7c3b5ff06a542d4ec791d430a865e54c3  JointStaff-0.1.0-macos-arm64.zip
 ```
 
 The app is unsigned (no Apple Developer ID), so on another machine macOS may
