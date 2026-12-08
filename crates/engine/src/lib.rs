@@ -12,6 +12,9 @@ pub mod scenario;
 pub mod tick;
 
 pub use model::*;
-pub use plan::{Plan, PlanView, Task, TaskKind, compile, compile_demo, demo_plan};
+pub use plan::{
+    Branch, BranchTask, DecisionPoint, Plan, PlanView, Task, TaskKind, Trigger,
+    activate_due_branches, compile, compile_branch, compile_demo, demo_plan,
+};
 pub use scenario::build_demo_world;
 pub use tick::{step_world, verify_determinism};

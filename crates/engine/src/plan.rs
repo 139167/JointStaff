@@ -4,7 +4,7 @@ use std::collections::{BTreeMap, BTreeSet, BinaryHeap, HashMap};
 use serde::Serialize;
 use sha2::{Digest, Sha256};
 
-use crate::model::{MAP_H, MAP_W, OrderKind, ScheduledCommand, Terrain, World};
+use crate::model::{EventKind, MAP_H, MAP_W, OrderKind, ScheduledCommand, Terrain, World};
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "lowercase")]
@@ -32,12 +32,43 @@ pub struct Task {
 }
 
 #[derive(Clone, Debug)]
+pub struct BranchTask {
+    pub offset: u32,
+    pub task: Task,
+}
+
+#[derive(Clone, Debug)]
+pub struct Branch {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub tasks: Vec<BranchTask>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Trigger {
+    pub at_tick: Option<u32>,
+    pub event: Option<String>,
+}
+
+#[derive(Clone, Debug)]
+pub struct DecisionPoint {
+    pub id: String,
+    pub name: String,
+    pub trigger: Trigger,
+    pub branch_id: String,
+}
+
+#[derive(Clone, Debug)]
 pub struct Plan {
     pub id: String,
     pub version: u32,
     pub author: String,
     pub tasks: Vec<Task>,
     pub assumptions: Vec<String>,
+    pub branches: Vec<Branch>,
+    pub decision_points: Vec<DecisionPoint>,
 }
 
 #[derive(Clone, Copy, Debug, Serialize)]
@@ -87,6 +118,38 @@ pub struct PlanView {
     pub total_tasks: usize,
     pub scheduled_tasks: usize,
     pub assumptions: Vec<String>,
+    pub branches: Vec<BranchSummary>,
+    pub decision_points: Vec<DecisionPointView>,
+    pub entries: Vec<ScheduleEntry>,
+    pub conflicts: Vec<PlanConflict>,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct BranchSummary {
+    pub id: String,
+    pub name: String,
+    pub description: String,
+    pub task_count: usize,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct DecisionPointView {
+    pub id: String,
+    pub name: String,
+    pub trigger: Trigger,
+    pub branch_id: String,
+    pub branch_name: String,
+    pub active: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ActiveBranchView {
+    pub id: String,
+    pub name: String,
+    pub activated_at: u32,
     pub entries: Vec<ScheduleEntry>,
     pub conflicts: Vec<PlanConflict>,
 }
@@ -102,6 +165,8 @@ pub struct CompiledPlan {
     pub commands: Vec<ScheduledCommand>,
     pub total_tasks: usize,
     pub assumptions: Vec<String>,
+    pub branches: Vec<Branch>,
+    pub decision_points: Vec<DecisionPoint>,
 }
 
 impl CompiledPlan {
@@ -114,6 +179,33 @@ impl CompiledPlan {
             total_tasks: self.total_tasks,
             scheduled_tasks: self.entries.len(),
             assumptions: self.assumptions.clone(),
+            branches: self
+                .branches
+                .iter()
+                .map(|branch| BranchSummary {
+                    id: branch.id.clone(),
+                    name: branch.name.clone(),
+                    description: branch.description.clone(),
+                    task_count: branch.tasks.len(),
+                })
+                .collect(),
+            decision_points: self
+                .decision_points
+                .iter()
+                .map(|point| DecisionPointView {
+                    id: point.id.clone(),
+                    name: point.name.clone(),
+                    trigger: point.trigger.clone(),
+                    branch_id: point.branch_id.clone(),
+                    branch_name: self
+                        .branches
+                        .iter()
+                        .find(|branch| branch.id == point.branch_id)
+                        .map(|branch| branch.name.clone())
+                        .unwrap_or_else(|| point.branch_id.clone()),
+                    active: false,
+                })
+                .collect(),
             entries: self.entries.clone(),
             conflicts: self.conflicts.clone(),
         }
@@ -256,7 +348,95 @@ pub fn demo_plan() -> Plan {
                 &[],
                 "隐蔽配置，准备前送弹药。",
             ),
+            task(
+                "t11",
+                "预备队前出",
+                "red-reserve",
+                TaskKind::Move,
+                Some((22, 9)),
+                70,
+                None,
+                25,
+                &[],
+                "若蓝方夺取高地，预备队从东南侧前出反冲击。",
+            ),
         ],
+        branches: vec![Branch {
+            id: "b1".to_string(),
+            name: "抗反冲击预案".to_string(),
+            description: "发现红方预备队投入后，蓝方转入防御并投入预备队反冲击。".to_string(),
+            tasks: vec![
+                BranchTask {
+                    offset: 0,
+                    task: task(
+                        "b1-t1",
+                        "高地抗反冲击",
+                        "blue-1",
+                        TaskKind::Defend,
+                        Some((22, 6)),
+                        0,
+                        None,
+                        45,
+                        &[],
+                        "依托已占高地工事，优先打击红方预备队。",
+                    ),
+                },
+                BranchTask {
+                    offset: 0,
+                    task: task(
+                        "b1-t2",
+                        "东侧侧翼阻击",
+                        "blue-2",
+                        TaskKind::Defend,
+                        Some((21, 8)),
+                        0,
+                        None,
+                        45,
+                        &[],
+                        "封住东南接近路，防止预备队从侧翼突入。",
+                    ),
+                },
+                BranchTask {
+                    offset: 5,
+                    task: task(
+                        "b1-t3",
+                        "预备队反冲击",
+                        "blue-reserve",
+                        TaskKind::Attack,
+                        Some((23, 10)),
+                        0,
+                        None,
+                        30,
+                        &[],
+                        "在红方预备队展开时从西侧实施短促反冲击。",
+                    ),
+                },
+                BranchTask {
+                    offset: 10,
+                    task: task(
+                        "b1-t4",
+                        "前送弹药",
+                        "blue-log",
+                        TaskKind::Resupply,
+                        Some((20, 10)),
+                        0,
+                        None,
+                        20,
+                        &[],
+                        "优先前送穿甲弹和反坦克弹药。",
+                    ),
+                },
+            ],
+        }],
+        decision_points: vec![DecisionPoint {
+            id: "dp1".to_string(),
+            name: "红方预备队是否投入".to_string(),
+            trigger: Trigger {
+                at_tick: Some(70),
+                event: Some("red_reserve".to_string()),
+            },
+            branch_id: "b1".to_string(),
+        }],
     }
 }
 
@@ -522,6 +702,20 @@ pub fn compile(plan: &Plan, world: &World) -> CompiledPlan {
         scheduled_end.insert(task.id.clone(), end);
     }
 
+    for point in &plan.decision_points {
+        if !plan
+            .branches
+            .iter()
+            .any(|branch| branch.id == point.branch_id)
+        {
+            conflicts.push(PlanConflict {
+                kind: "unknown_branch".to_string(),
+                task_ids: vec![point.id.clone()],
+                message: format!("决策点 {} 指向不存在的分支 {}。", point.id, point.branch_id),
+            });
+        }
+    }
+
     let hash = plan_hash(plan, &entries, &conflicts, &commands);
 
     CompiledPlan {
@@ -534,6 +728,8 @@ pub fn compile(plan: &Plan, world: &World) -> CompiledPlan {
         commands,
         total_tasks: plan.tasks.len(),
         assumptions: plan.assumptions.clone(),
+        branches: plan.branches.clone(),
+        decision_points: plan.decision_points.clone(),
     }
 }
 
@@ -564,6 +760,37 @@ fn plan_hash(
             task.duration,
             task.depends_on,
             task.rationale
+        ));
+    }
+
+    let mut branches: Vec<&Branch> = plan.branches.iter().collect();
+    branches.sort_by(|a, b| a.id.cmp(&b.id));
+    for branch in branches {
+        text.push_str(&format!(
+            "B:{}:{}:{}:",
+            branch.id, branch.name, branch.description
+        ));
+        let mut branch_tasks: Vec<&BranchTask> = branch.tasks.iter().collect();
+        branch_tasks.sort_by(|a, b| a.task.id.cmp(&b.task.id));
+        for branch_task in branch_tasks {
+            text.push_str(&format!(
+                "BT:{}:{}:{}:{:?}:{:?}:{}:",
+                branch_task.task.id,
+                branch_task.task.unit_id,
+                branch_task.offset,
+                branch_task.task.objective,
+                branch_task.task.kind as u8,
+                branch_task.task.duration
+            ));
+        }
+    }
+
+    let mut points: Vec<&DecisionPoint> = plan.decision_points.iter().collect();
+    points.sort_by(|a, b| a.id.cmp(&b.id));
+    for point in points {
+        text.push_str(&format!(
+            "D:{}:{}:{:?}:{:?}:{}:",
+            point.id, point.name, point.trigger.at_tick, point.trigger.event, point.branch_id
         ));
     }
 
@@ -679,19 +906,185 @@ fn heuristic((x, y): (i32, i32), (tx, ty): (i32, i32)) -> u32 {
     (x - tx).unsigned_abs() + (y - ty).unsigned_abs()
 }
 
+pub fn compile_branch(branch: &Branch, world: &World, activation_tick: u32) -> CompiledPlan {
+    let tasks = branch
+        .tasks
+        .iter()
+        .map(|branch_task| {
+            let mut task = branch_task.task.clone();
+            task.id = format!("{}::{}", branch.id, branch_task.task.id);
+            task.earliest = activation_tick + branch_task.offset;
+            task.latest = None;
+            task.depends_on = branch_task
+                .task
+                .depends_on
+                .iter()
+                .map(|dependency| format!("{}::{}", branch.id, dependency))
+                .collect();
+            task
+        })
+        .collect();
+
+    let plan = Plan {
+        id: branch.id.clone(),
+        version: 1,
+        author: "分支预案".to_string(),
+        tasks,
+        assumptions: Vec::new(),
+        branches: Vec::new(),
+        decision_points: Vec::new(),
+    };
+
+    compile(&plan, world)
+}
+
+/// Activate every decision point whose time or injected event condition is met.
+///
+/// Activation compiles the branch against the current world state, cancels
+/// not-yet-applied main-plan commands for the affected units, and appends the
+/// branch commands. It is deterministic: decision points are evaluated in
+/// declaration order and commands are ordered by tick/task id.
+pub fn activate_due_branches(world: &mut World) {
+    let decision_points = world.decision_points.clone();
+
+    for point in decision_points {
+        if world.activated_branches.contains(&point.branch_id) {
+            continue;
+        }
+
+        let time_triggered = point.trigger.at_tick.is_some_and(|tick| world.tick >= tick);
+        let event_triggered = point
+            .trigger
+            .event
+            .as_ref()
+            .is_some_and(|event| world.injected_events.contains(event));
+        if !time_triggered && !event_triggered {
+            continue;
+        }
+
+        let Some(branch) = world
+            .branches
+            .iter()
+            .find(|branch| branch.id == point.branch_id)
+            .cloned()
+        else {
+            continue;
+        };
+
+        let compiled = compile_branch(&branch, world, world.tick);
+        let affected: BTreeSet<String> = compiled
+            .commands
+            .iter()
+            .map(|command| command.unit_id.clone())
+            .collect();
+
+        let before = world.pending_commands.len();
+        world
+            .pending_commands
+            .retain(|command| command.tick < world.tick || !affected.contains(&command.unit_id));
+        let cancelled = before - world.pending_commands.len();
+        world
+            .pending_commands
+            .extend(compiled.commands.iter().cloned());
+
+        world.activated_branches.insert(branch.id.clone());
+        world.active_branch = Some(ActiveBranchView {
+            id: branch.id.clone(),
+            name: branch.name.clone(),
+            activated_at: world.tick,
+            entries: compiled.entries.clone(),
+            conflicts: compiled.conflicts.clone(),
+        });
+
+        world.push_event(
+            EventKind::Status,
+            format!(
+                "分支激活：{}（{} 个任务，取消 {} 条未执行主计划命令，{} 处冲突）。",
+                branch.name,
+                compiled.entries.len(),
+                cancelled,
+                compiled.conflicts.len()
+            ),
+            None,
+        );
+    }
+}
+
 #[cfg(test)]
 mod tests {
     use super::*;
     use crate::scenario::build_demo_world;
 
     #[test]
+    fn time_trigger_activates_branch_and_cancels_future_commands() {
+        use crate::tick::step_world;
+
+        let mut world = build_demo_world(42);
+        assert!(world.active_branch.is_none());
+
+        for _ in 0..69 {
+            step_world(&mut world);
+        }
+        assert!(world.active_branch.is_none(), "branch activated too early");
+
+        step_world(&mut world);
+        let branch = world.active_branch.as_ref().expect("branch activated");
+        assert_eq!(branch.id, "b1");
+        assert_eq!(branch.activated_at, 70);
+        assert!(
+            world
+                .events
+                .iter()
+                .any(|event| event.text.contains("分支激活")),
+            "activation should be logged"
+        );
+        assert!(
+            !world
+                .pending_commands
+                .iter()
+                .any(|command| command.task_id == "t3" && command.tick > 70),
+            "future main-plan command t3 should be cancelled"
+        );
+    }
+
+    #[test]
+    fn injected_event_activates_branch_before_its_time() {
+        let mut world = build_demo_world(42);
+        world.injected_events.insert("red_reserve".to_string());
+
+        activate_due_branches(&mut world);
+        let branch = world.active_branch.as_ref().expect("branch activated");
+        assert_eq!(branch.id, "b1");
+        assert_eq!(branch.activated_at, 0);
+        assert!(world.activated_branches.contains("b1"));
+    }
+
+    #[test]
+    fn branch_activation_is_deterministic() {
+        use crate::tick::step_world;
+
+        let mut a = build_demo_world(42);
+        let mut b = build_demo_world(42);
+        for _ in 0..75 {
+            step_world(&mut a);
+            step_world(&mut b);
+        }
+
+        assert_eq!(a.hash, b.hash);
+        assert_eq!(
+            a.active_branch.as_ref().map(|branch| branch.id.as_str()),
+            b.active_branch.as_ref().map(|branch| branch.id.as_str())
+        );
+    }
+
+    #[test]
     fn demo_plan_compiles_without_conflicts() {
         let world = build_demo_world(42);
         let compiled = compile_demo(&world);
         assert!(compiled.conflicts.is_empty(), "{:?}", compiled.conflicts);
-        assert_eq!(compiled.total_tasks, 10);
-        assert_eq!(compiled.entries.len(), 10);
-        assert_eq!(compiled.commands.len(), 10);
+        assert_eq!(compiled.total_tasks, 11);
+        assert_eq!(compiled.entries.len(), 11);
+        assert_eq!(compiled.commands.len(), 11);
         assert!(!compiled.hash.is_empty());
     }
 

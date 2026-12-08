@@ -22,6 +22,7 @@ pub fn step_world(world: &mut World) {
         unit.under_fire = false;
     }
 
+    crate::plan::activate_due_branches(world);
     apply_commands(world);
     movement(world);
     let shots = collect_shots(world);

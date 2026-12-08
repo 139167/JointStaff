@@ -1,4 +1,4 @@
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
 use super::model::*;
 use super::rng::Rng;
@@ -16,6 +16,11 @@ pub fn build_demo_world(seed: u64) -> World {
         status: RunStatus::Ready,
         pending_commands: Vec::new(),
         plan: None,
+        branches: Vec::new(),
+        decision_points: Vec::new(),
+        activated_branches: BTreeSet::new(),
+        active_branch: None,
+        injected_events: BTreeSet::new(),
     };
 
     world.push_event(
@@ -37,6 +42,8 @@ pub fn build_demo_world(seed: u64) -> World {
     let compiled = crate::plan::compile_demo(&world);
     world.plan = Some(compiled.view());
     world.pending_commands = compiled.commands;
+    world.branches = compiled.branches;
+    world.decision_points = compiled.decision_points;
     world.push_event(
         EventKind::Status,
         format!(
@@ -145,6 +152,26 @@ fn build_units() -> Vec<Unit> {
                 ElementKind::Infantry,
                 ElementKind::Infantry,
             ],
+        ),
+        unit(
+            "blue-reserve",
+            "蓝方预备队坦克排",
+            Side::Blue,
+            Echelon::Platoon,
+            (3, 19),
+            OrderKind::Hold,
+            (3, 19),
+            &[ElementKind::Tank, ElementKind::Tank],
+        ),
+        unit(
+            "red-reserve",
+            "红方预备队坦克连",
+            Side::Red,
+            Echelon::Company,
+            (27, 17),
+            OrderKind::Hold,
+            (27, 17),
+            &[ElementKind::Tank, ElementKind::Tank, ElementKind::Tank],
         ),
         unit(
             "red-log",

@@ -1,7 +1,7 @@
 use serde::Serialize;
-use std::collections::BTreeMap;
+use std::collections::{BTreeMap, BTreeSet};
 
-use crate::plan::PlanView;
+use crate::plan::{ActiveBranchView, Branch, DecisionPoint, PlanView};
 
 pub const MAP_W: i32 = 30;
 pub const MAP_H: i32 = 20;
@@ -387,6 +387,11 @@ pub struct World {
     pub status: RunStatus,
     pub pending_commands: Vec<ScheduledCommand>,
     pub plan: Option<PlanView>,
+    pub branches: Vec<Branch>,
+    pub decision_points: Vec<DecisionPoint>,
+    pub activated_branches: BTreeSet<String>,
+    pub active_branch: Option<ActiveBranchView>,
+    pub injected_events: BTreeSet<String>,
 }
 
 impl World {
@@ -418,6 +423,7 @@ impl World {
             status: self.status,
             seed: self.seed,
             plan: self.plan.clone(),
+            active_branch: self.active_branch.clone(),
             objective: ObjectiveView {
                 x: OBJECTIVE_X,
                 y: OBJECTIVE_Y,
@@ -435,11 +441,19 @@ impl World {
             .as_ref()
             .map(|plan| plan.hash.as_str())
             .unwrap_or("none");
+        let active_branch = self
+            .active_branch
+            .as_ref()
+            .map(|branch| branch.id.as_str())
+            .unwrap_or("none");
+        let injected: Vec<&String> = self.injected_events.iter().collect();
         s.push_str(&format!(
-            "v1|tick={}|status={:?}|plan={}|rng={:?}|",
+            "v1|tick={}|status={:?}|plan={}|branch={}|injected={:?}|rng={:?}|",
             self.tick,
             self.status,
             plan_hash,
+            active_branch,
+            injected,
             self.rng.state()
         ));
 
@@ -495,6 +509,7 @@ pub struct SessionView {
     pub status: RunStatus,
     pub seed: u64,
     pub plan: Option<PlanView>,
+    pub active_branch: Option<ActiveBranchView>,
     pub objective: ObjectiveView,
 }
 
