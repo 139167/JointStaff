@@ -116,6 +116,7 @@ export interface SessionView {
   activeBranch: ActiveBranchView | null;
   redPosture: RedPosture;
   outcome: OutcomeView | null;
+  coa: CoaReport | null;
   objective: ObjectiveView;
 }
 
@@ -186,6 +187,25 @@ export interface DecisionPointView {
   branchId: string;
   branchName: string;
   active: boolean;
+}
+
+export interface CoaEvaluation {
+  id: string;
+  name: string;
+  tactic: string;
+  score: number;
+  winner: Side | null;
+  endedAt: number;
+  blueLosses: number;
+  redLosses: number;
+  conflicts: number;
+  selected: boolean;
+}
+
+export interface CoaReport {
+  selected: string;
+  selectedScore: number;
+  candidates: CoaEvaluation[];
 }
 
 export interface ActiveBranchView {

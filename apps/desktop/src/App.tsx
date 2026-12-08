@@ -310,6 +310,7 @@ function App() {
             <div className="sidebar-scroll">
               <PlanPanel
                 plan={session?.plan ?? null}
+                coa={session?.coa ?? null}
                 activeBranch={session?.activeBranch ?? null}
                 onSelectUnit={setSelectedUnitId}
                 onInject={(key) => void handleInject(key)}

@@ -166,6 +166,36 @@ export const demoSession: SessionView = {
   activeBranch: null,
   redPosture: "hold",
   outcome: null,
+  coa: {
+    selected: "coa-north",
+    selectedScore: 631,
+    candidates: [
+      {
+        id: "coa-north",
+        name: "北侧隐蔽接近，双翼钳击",
+        tactic: "两排分别从北侧和东侧接近。",
+        score: 631,
+        winner: "blue",
+        endedAt: 69,
+        blueLosses: 7,
+        redLosses: 3,
+        conflicts: 0,
+        selected: true,
+      },
+      {
+        id: "coa-direct",
+        name: "正面牵制，东侧迂回",
+        tactic: "一排正面接敌，二排从东侧绕过。",
+        score: -480,
+        winner: null,
+        endedAt: 240,
+        blueLosses: 6,
+        redLosses: 3,
+        conflicts: 0,
+        selected: false,
+      },
+    ],
+  },
   objective: { x: 22, y: 6, label: "3 号高地" },
 };
 

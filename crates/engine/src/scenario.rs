@@ -1,9 +1,10 @@
 use std::collections::{BTreeMap, BTreeSet};
 
 use super::model::*;
+use super::plan::Plan;
 use super::rng::Rng;
 
-pub fn build_demo_world(seed: u64) -> World {
+pub fn build_scenario(seed: u64) -> World {
     let mut world = World {
         tick: 0,
         seed,
@@ -32,6 +33,7 @@ pub fn build_demo_world(seed: u64) -> World {
         hold_ticks: 0,
         outcome: None,
         reinforcements_spawned: BTreeSet::new(),
+        coa: None,
     };
 
     world.push_event(
@@ -50,7 +52,12 @@ pub fn build_demo_world(seed: u64) -> World {
         Some("blue-2"),
     );
 
-    let compiled = crate::plan::compile_demo(&world);
+    world.hash = world.compute_hash();
+    world
+}
+
+pub fn apply_plan(world: &mut World, plan: &Plan) {
+    let compiled = crate::plan::compile(plan, world);
     world.plan = Some(compiled.view());
     world.pending_commands = compiled.commands;
     world.branches = compiled.branches;
@@ -64,7 +71,22 @@ pub fn build_demo_world(seed: u64) -> World {
         ),
         None,
     );
+    world.hash = world.compute_hash();
+}
 
+pub fn build_demo_world(seed: u64) -> World {
+    let mut world = build_scenario(seed);
+    let (plan, report) = crate::staff::generate_plan(&world);
+    apply_plan(&mut world, &plan);
+    world.push_event(
+        EventKind::Status,
+        format!(
+            "参谋模型生成方案：{}，评分 {}。",
+            report.selected, report.selected_score
+        ),
+        None,
+    );
+    world.coa = Some(report);
     world.hash = world.compute_hash();
     world
 }

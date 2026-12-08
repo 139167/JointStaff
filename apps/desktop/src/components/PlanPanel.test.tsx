@@ -22,6 +22,7 @@ describe("PlanPanel", () => {
             },
           ],
         }}
+        coa={null}
         activeBranch={null}
         onSelectUnit={onSelectUnit}
         onInject={onInject}
@@ -45,6 +46,7 @@ describe("PlanPanel", () => {
     render(
       <PlanPanel
         plan={demoPlan}
+        coa={null}
         activeBranch={{
           id: "b1",
           name: "抗反冲击预案",

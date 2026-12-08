@@ -1406,3 +1406,89 @@ button.ghost {
   background: rgba(77, 158, 240, 0.16);
   color: #9cc9f7;
 }
+
+/* --------------------------------------------------------------- COA panel */
+
+.coa-section {
+  margin: 10px 0;
+  padding: 8px;
+  border: 1px solid #263440;
+  border-radius: 6px;
+  background: #10171e;
+}
+
+.coa-section header {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: 8px;
+  margin-bottom: 6px;
+}
+
+.coa-section h4 {
+  margin: 0;
+  color: #c6d4df;
+  font-size: 10.5px;
+  letter-spacing: 0.06em;
+}
+
+.coa-score {
+  color: #e5c477;
+  font: 9.5px/1 "SF Mono", ui-monospace, monospace;
+}
+
+.coa-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 8px;
+  padding: 5px 4px;
+  border-top: 1px solid #1a242d;
+}
+
+.coa-row.selected {
+  background: rgba(242, 193, 78, 0.06);
+}
+
+.coa-main {
+  min-width: 0;
+}
+
+.coa-main strong {
+  display: block;
+  color: #b9c7d3;
+  font-size: 10px;
+  font-weight: 500;
+}
+
+.coa-row.selected .coa-main strong {
+  color: #ffd166;
+}
+
+.coa-main em {
+  display: block;
+  margin-top: 1px;
+  color: #65737f;
+  font-size: 9px;
+  font-style: normal;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.coa-metrics {
+  flex: 0 0 auto;
+  text-align: right;
+  color: #71808d;
+  font-size: 8.5px;
+}
+
+.coa-number {
+  display: block;
+  color: #93a4b2;
+  font: 600 11px/1.2 "SF Mono", ui-monospace, monospace;
+}
+
+.coa-row.selected .coa-number {
+  color: #f2c14e;
+}

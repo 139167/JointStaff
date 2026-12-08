@@ -115,6 +115,8 @@ describe("JointStaff desktop shell", () => {
 
     expect(screen.getByText("作战计划 v1")).toBeInTheDocument();
     expect(screen.getByText("向高地东侧机动")).toBeInTheDocument();
+    expect(screen.getByText("参谋模型方案评估")).toBeInTheDocument();
+    expect(screen.getByText("选中评分 631")).toBeInTheDocument();
 
     await user.click(screen.getByText("夺取 3 号高地"));
     expect(

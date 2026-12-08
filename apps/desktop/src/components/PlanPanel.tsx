@@ -1,7 +1,8 @@
 import { useState } from "react";
-import { TASK_KIND_LABEL } from "../labels";
+import { SIDE_LABEL, TASK_KIND_LABEL } from "../labels";
 import type {
   ActiveBranchView,
+  CoaReport,
   DecisionPointView,
   PlanView,
   ScheduleEntry,
@@ -10,6 +11,7 @@ import type {
 
 interface Props {
   plan: PlanView | null;
+  coa: CoaReport | null;
   activeBranch: ActiveBranchView | null;
   onSelectUnit: (id: string) => void;
   onInject?: (key: string) => void;
@@ -28,7 +30,7 @@ const CONFLICT_LABEL: Record<string, string> = {
   empty_window: "时间窗为空",
 };
 
-export function PlanPanel({ plan, activeBranch, onSelectUnit, onInject }: Props) {
+export function PlanPanel({ plan, coa, activeBranch, onSelectUnit, onInject }: Props) {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
   if (!plan) {
@@ -62,6 +64,8 @@ export function PlanPanel({ plan, activeBranch, onSelectUnit, onInject }: Props)
           {plan.hash.slice(0, 8)}…
         </span>
       </header>
+
+      <CoaSection coa={coa} />
 
       {plan.conflicts.length > 0 ? (
         <div className="plan-conflicts">
@@ -144,6 +148,38 @@ export function PlanPanel({ plan, activeBranch, onSelectUnit, onInject }: Props)
         </section>
       )}
     </div>
+  );
+}
+
+function CoaSection({ coa }: { coa: CoaReport | null }) {
+  if (!coa) return null;
+
+  return (
+    <section className="coa-section">
+      <header>
+        <h4>参谋模型方案评估</h4>
+        <span className="coa-score">选中评分 {coa.selectedScore}</span>
+      </header>
+      {coa.candidates.map((candidate) => (
+        <div
+          key={candidate.id}
+          className={`coa-row ${candidate.selected ? "selected" : ""}`}
+        >
+          <div className="coa-main">
+            <strong>{candidate.name}</strong>
+            <em>{candidate.tactic}</em>
+          </div>
+          <div className="coa-metrics">
+            <span className="coa-number">{candidate.score}</span>
+            <span>
+              {candidate.winner ? `${SIDE_LABEL[candidate.winner]}胜` : "未决"} · 蓝损{" "}
+              {candidate.blueLosses} / 红损 {candidate.redLosses} · T+
+              {candidate.endedAt}
+            </span>
+          </div>
+        </div>
+      ))}
+    </section>
   );
 }
 

@@ -433,6 +433,29 @@ pub struct Event {
     pub unit_id: Option<String>,
 }
 
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CoaEvaluation {
+    pub id: String,
+    pub name: String,
+    pub tactic: String,
+    pub score: i32,
+    pub winner: Option<Side>,
+    pub ended_at: u32,
+    pub blue_losses: u32,
+    pub red_losses: u32,
+    pub conflicts: usize,
+    pub selected: bool,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct CoaReport {
+    pub selected: String,
+    pub selected_score: i32,
+    pub candidates: Vec<CoaEvaluation>,
+}
+
 #[derive(Clone, Debug)]
 pub struct World {
     pub tick: u32,
@@ -459,6 +482,7 @@ pub struct World {
     pub hold_ticks: u32,
     pub outcome: Option<Outcome>,
     pub reinforcements_spawned: BTreeSet<Side>,
+    pub coa: Option<CoaReport>,
 }
 
 impl World {
@@ -531,6 +555,7 @@ impl World {
             plan: self.plan.clone(),
             active_branch: self.active_branch.clone(),
             red_posture: self.red_agent.posture,
+            coa: self.coa.clone(),
             outcome: self.outcome.as_ref().map(|outcome| OutcomeView {
                 winner: outcome.winner,
                 reason: outcome.reason.clone(),
@@ -655,6 +680,7 @@ pub struct SessionView {
     pub active_branch: Option<ActiveBranchView>,
     pub red_posture: RedPosture,
     pub outcome: Option<OutcomeView>,
+    pub coa: Option<CoaReport>,
     pub objective: ObjectiveView,
 }
 
