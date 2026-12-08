@@ -38,7 +38,7 @@ describe("PlanPanel", () => {
     expect(screen.getByText("决策点与预案")).toBeInTheDocument();
 
     await user.click(screen.getByRole("button", { name: "注入" }));
-    expect(onInject).toHaveBeenCalledWith("red_reserve");
+    expect(onInject).toHaveBeenCalledWith("red_reserve_detected");
   });
 
   it("shows the activated branch and its tasks", () => {

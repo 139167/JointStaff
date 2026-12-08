@@ -1376,3 +1376,33 @@ button.ghost {
   background: rgba(155, 123, 212, 0.16);
   color: #c5b3e6;
 }
+
+/* ------------------------------------------------------------- viewpoint */
+
+.view-toggle {
+  display: inline-flex;
+  overflow: hidden;
+  border: 1px solid #2a3742;
+  border-radius: 5px;
+  background: #10171e;
+}
+
+.view-toggle button {
+  padding: 3px 8px;
+  border: 0;
+  border-radius: 0;
+  background: transparent;
+  color: #71808d;
+  font-size: 10px;
+}
+
+.view-toggle button:hover:not(:disabled) {
+  background: #1a242d;
+  border: 0;
+  color: #c6d4df;
+}
+
+.view-toggle button.active {
+  background: rgba(77, 158, 240, 0.16);
+  color: #9cc9f7;
+}

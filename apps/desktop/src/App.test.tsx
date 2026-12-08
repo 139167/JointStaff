@@ -25,6 +25,22 @@ describe("JointStaff desktop shell", () => {
           });
         case "verify_determinism":
           return Promise.resolve(determinismReport);
+        case "set_view":
+          return Promise.resolve({
+            ...demoSession,
+            viewSide: "blue",
+            units: demoSession.units.filter((unit) => unit.side === "blue"),
+            contacts: [
+              {
+                unitId: "red-1",
+                side: "red",
+                x: 24,
+                y: 7,
+                lastSeenTick: 3,
+                quality: "detected",
+              },
+            ],
+          });
         case "inject_event":
           return Promise.resolve({
             ...demoSession,
@@ -118,10 +134,26 @@ describe("JointStaff desktop shell", () => {
 
     await waitFor(() => {
       expect(invokeMock).toHaveBeenCalledWith("inject_event", {
-        key: "red_reserve",
+        key: "red_reserve_detected",
       });
     });
     expect(await screen.findByText("已激活：抗反冲击预案")).toBeInTheDocument();
+  });
+
+  it("switches to a side view and hides unreported enemy units", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    expect(await screen.findByText("红方第 1 坦克连")).toBeInTheDocument();
+    await user.click(screen.getByRole("button", { name: "蓝方" }));
+
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("set_view", { side: "blue" });
+    });
+    await waitFor(() => {
+      expect(screen.queryByText("红方第 1 坦克连")).not.toBeInTheDocument();
+    });
+    expect(screen.getByText("蓝方第 1 坦克排")).toBeInTheDocument();
   });
 
   it("renders the event log", async () => {

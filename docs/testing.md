@@ -30,7 +30,7 @@ npm run build
 npm run tauri build -- --bundles app
 ```
 
-## 3. 内核测试（19 个）
+## 3. 内核测试（23 个）
 
 | 测试 | 证明 |
 |---|---|
@@ -42,9 +42,9 @@ npm run tauri build -- --bundles app
 | `state_hash_changes_after_the_first_tick` | 哈希确实随状态变化，不是常量 |
 | `every_damaged_element_is_still_a_concrete_entity` | 战损落到具体元素 ID，仍可枚举、可解释 |
 
-结果：19 passed / 0 failed（`cargo test` 约 0.22s）。
+结果：23 passed / 0 failed（`cargo test` 约 0.24s）。
 
-## 4. 界面测试（9 个）
+## 4. 界面测试（10 个）
 
 | 测试 | 证明 |
 |---|---|
@@ -57,16 +57,17 @@ npm run tauri build -- --bundles app
 | 计划冲突 | 冲突数量、类型和“排不下”说明正常显示 |
 | 导调注入 | 点“注入”以 `red_reserve` 调用命令并显示激活分支 |
 | 激活分支 | 显示已激活预案、激活时刻与分支任务 |
+| 视角切换 | 切到蓝方后隐藏未被报告的红军单位 |
 
 Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` 做了最小 stub，避免测试依赖真实 WebView。
 
-结果：9 passed / 0 failed（约 1.6–2.5s）。
+结果：10 passed / 0 failed（约 1.7s）。
 
 ## 5. 构建与打包
 
 - `npm run build`：`tsc` 通过，Vite 产物约 235KB JS / 11KB CSS；
 - `cargo clippy`：Tauri app 与引擎均通过；
-- `npm run tauri build -- --debug --bundles app`：debug 构建成功（磁盘限制），`JointStaff.app` 约 22.09MB；
+- `npm run tauri build -- --debug --bundles app`：debug 构建成功（磁盘限制），`JointStaff.app` 约 22.22MB；
 - 压缩包：`release/JointStaff-0.1.0-macos-arm64.zip`，`unzip -t` 无错误；
 - 冒烟：`open JointStaff.app` 后进程存活，手动关闭。
 
@@ -106,11 +107,20 @@ Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` �
 | `red_commits_reserve_when_blue_approaches_the_objective` | 蓝方接近时转入反冲击、发 `red_reserve` 信号、预备队前出 |
 | `red_withdraws_after_heavy_losses` | 红方损失过大时退守 |
 
+## 6.3 侦察接触测试（新增 4 个）
+
+| 测试 | 证明 |
+|---|---|
+| `units_detect_enemies_in_sensor_range` | 范围内且通视时建立接触 |
+| `contacts_expire_after_ttl` | 15 分钟无更新后接触过期 |
+| `detecting_the_red_reserve_emits_the_contingency_signal` | 发现红方预备队时发出分支信号 |
+| `units_do_not_engage_without_contacts` | 无传感器/无接触时不会发生战斗 |
+
 ## 7. 尚未覆盖
 
 - 真实 WKWebView 的像素级/点击自动化（当前环境无屏幕录制权限）；
 - 局域网多节点、主机退出/重连；
-- 红方感知迷雾、人工确认闸门与“改计划—重编译”；
+- 通信共享/情报融合、人工确认闸门与“改计划—重编译”；
 - 长时间/大规模性能基准（目前 6 个单位、120 步）；
 - 属性测试随机生成想定（后续用 `proptest`/`fast-check`）。
 

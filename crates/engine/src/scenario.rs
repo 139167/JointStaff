@@ -26,6 +26,8 @@ pub fn build_demo_world(seed: u64) -> World {
             reserve_committed: false,
             posture: RedPosture::Hold,
         },
+        blue_contacts: BTreeMap::new(),
+        red_contacts: BTreeMap::new(),
     };
 
     world.push_event(

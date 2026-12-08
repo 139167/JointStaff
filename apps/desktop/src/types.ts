@@ -8,6 +8,16 @@ export type Cohesion = "steady" | "shaken" | "broken";
 export type OrderKind = "move" | "hold";
 export type RunStatus = "ready" | "running" | "finished";
 export type RedPosture = "hold" | "counterattack" | "withdraw";
+export type ContactQuality = "detected" | "identified";
+
+export interface ContactView {
+  unitId: string;
+  side: Side;
+  x: number;
+  y: number;
+  lastSeenTick: number;
+  quality: ContactQuality;
+}
 export type ElementKind = "tank" | "ifv" | "infantry" | "truck" | "atgm";
 export type EventKind =
   | "move"
@@ -90,6 +100,8 @@ export interface SessionView {
   height: number;
   terrain: number[];
   units: UnitView[];
+  contacts: ContactView[];
+  viewSide: Side | null;
   events: EventView[];
   hash: string;
   status: RunStatus;

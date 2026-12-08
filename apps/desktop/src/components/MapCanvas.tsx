@@ -157,6 +157,7 @@ function drawMap(
 
   drawObjective(ctx, session, originX, originY, cell);
   drawPlanRoutes(ctx, session, plan, selectedUnitId, originX, originY, cell);
+  drawContacts(ctx, session, originX, originY, cell);
 
   const ordered = [...session.units].sort((a, b) => {
     if (a.side !== b.side) return a.side === "red" ? -1 : 1;
@@ -307,6 +308,45 @@ function drawObjective(
   ctx.font = "600 11px 'SF Pro Text', system-ui, sans-serif";
   ctx.textAlign = "center";
   ctx.fillText(session.objective.label, cx, cy - radius - 6);
+}
+
+function drawContacts(
+  ctx: CanvasRenderingContext2D,
+  session: SessionView,
+  originX: number,
+  originY: number,
+  cell: number,
+) {
+  if (!session.viewSide) return;
+
+  for (const contact of session.contacts) {
+    const cx = originX + (contact.x + 0.5) * cell;
+    const cy = originY + (contact.y + 0.5) * cell;
+    const size = Math.max(12, cell * 0.5);
+    const half = size / 2;
+    const color = contact.side === "red" ? "#e85d5d" : "#4d9ef0";
+
+    ctx.save();
+    ctx.globalAlpha = 0.72;
+    ctx.strokeStyle = color;
+    ctx.lineWidth = 1.5;
+    ctx.setLineDash([3, 3]);
+    ctx.strokeRect(cx - half, cy - half, size, size);
+    ctx.setLineDash([]);
+
+    ctx.fillStyle = color;
+    ctx.font = `700 ${Math.max(9, Math.floor(size * 0.45))}px 'SF Mono', ui-monospace, monospace`;
+    ctx.textAlign = "center";
+    ctx.textBaseline = "middle";
+    ctx.fillText("?", cx, cy + 0.5);
+
+    ctx.font = "9px 'SF Pro Text', system-ui, sans-serif";
+    ctx.textBaseline = "top";
+    ctx.fillStyle = "rgba(235, 244, 250, 0.72)";
+    const quality = contact.quality === "identified" ? "识别" : "接触";
+    ctx.fillText(`${quality} T+${contact.lastSeenTick}`, cx, cy + half + 3);
+    ctx.restore();
+  }
 }
 
 function drawUnit(

@@ -16,20 +16,13 @@ pub fn step_red(world: &mut World) {
         return;
     }
 
-    let blue_units: Vec<&Unit> = world
-        .units
-        .iter()
-        .filter(|unit| unit.side == Side::Blue && unit.has_operational())
+    let blue_contacts: Vec<&Contact> = world
+        .red_contacts
+        .values()
+        .filter(|contact| world.tick.saturating_sub(contact.last_seen_tick) <= 10)
         .collect();
-    let blue_elements: u32 = blue_units
-        .iter()
-        .map(|unit| {
-            unit.elements
-                .iter()
-                .filter(|element| !element.destroyed)
-                .count() as u32
-        })
-        .sum();
+    let blue_seen = blue_contacts.len() as u32;
+    let blue_elements_estimate = blue_seen.saturating_mul(4);
 
     let red_elements: u32 = world
         .units
@@ -39,13 +32,15 @@ pub fn step_red(world: &mut World) {
         .filter(|element| !element.destroyed)
         .count() as u32;
 
-    let blue_near = blue_units
+    let blue_near = blue_contacts
         .iter()
-        .filter(|unit| distance((unit.x, unit.y), (OBJECTIVE_X, OBJECTIVE_Y)) <= OBJECTIVE_RADIUS)
+        .filter(|contact| {
+            distance((contact.x, contact.y), (OBJECTIVE_X, OBJECTIVE_Y)) <= OBJECTIVE_RADIUS
+        })
         .count();
-    let blue_on_objective = blue_units
+    let blue_on_objective = blue_contacts
         .iter()
-        .any(|unit| distance((unit.x, unit.y), (OBJECTIVE_X, OBJECTIVE_Y)) <= 1);
+        .any(|contact| distance((contact.x, contact.y), (OBJECTIVE_X, OBJECTIVE_Y)) <= 1);
 
     let reserve_ready = world
         .units
@@ -53,7 +48,10 @@ pub fn step_red(world: &mut World) {
         .find(|unit| unit.id == RED_RESERVE)
         .is_some_and(|unit| unit.has_operational());
 
-    let next = if red_elements.saturating_mul(100) < blue_elements.saturating_mul(35) {
+    let next = if red_elements == 0
+        || (blue_seen > 0
+            && red_elements.saturating_mul(100) < blue_elements_estimate.saturating_mul(35))
+    {
         RedPosture::Withdraw
     } else if !world.red_agent.reserve_committed
         && reserve_ready
@@ -70,7 +68,9 @@ pub fn step_red(world: &mut World) {
 
     let mut reasons = vec![
         format!("蓝方 {blue_near} 个作战单位距高地 {OBJECTIVE_RADIUS} 格内"),
-        format!("红方可用装备 {red_elements}，蓝方 {blue_elements}"),
+        format!(
+            "红方可用装备 {red_elements}，估计蓝方约 {blue_elements_estimate}（接触 {blue_seen} 个）"
+        ),
     ];
 
     match next {
@@ -143,6 +143,7 @@ mod tests {
             unit.x = 20;
             unit.y = 8;
         }
+        crate::sensing::update_contacts(&mut world);
 
         step_red(&mut world);
 

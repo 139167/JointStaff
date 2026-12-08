@@ -3,6 +3,7 @@ import {
   getWorld,
   injectEvent,
   resetWorld,
+  setView,
   stepWorld,
   verifyDeterminism,
 } from "./api";
@@ -78,6 +79,21 @@ function App() {
     }
   };
 
+  const handleView = async (side: "all" | "blue" | "red") => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      setSession(await setView(side));
+      setSelectedUnitId(null);
+    } catch (cause: unknown) {
+      setError(`切换视角失败：${String(cause)}`);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
   const handleInject = async (key: string) => {
     if (busyRef.current) return;
     busyRef.current = true;
@@ -124,6 +140,32 @@ function App() {
             T+{String(session?.tick ?? 0).padStart(3, "0")}
             <em>/120</em>
           </span>
+          <div className="view-toggle" role="group" aria-label="视角">
+            <button
+              type="button"
+              className={!session?.viewSide ? "active" : ""}
+              onClick={() => void handleView("all")}
+              disabled={busy}
+            >
+              导调
+            </button>
+            <button
+              type="button"
+              className={session?.viewSide === "blue" ? "active" : ""}
+              onClick={() => void handleView("blue")}
+              disabled={busy}
+            >
+              蓝方
+            </button>
+            <button
+              type="button"
+              className={session?.viewSide === "red" ? "active" : ""}
+              onClick={() => void handleView("red")}
+              disabled={busy}
+            >
+              红方
+            </button>
+          </div>
           <span className={`red-posture ${session?.redPosture ?? "hold"}`}>
             红方 {session ? RED_POSTURE_LABEL[session.redPosture] : "—"}
           </span>

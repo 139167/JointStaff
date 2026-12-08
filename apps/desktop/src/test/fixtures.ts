@@ -87,7 +87,7 @@ export const demoPlan: PlanView = {
     {
       id: "dp1",
       name: "红方预备队是否投入",
-      trigger: { atTick: null, event: "red_reserve" },
+      trigger: { atTick: null, event: "red_reserve_detected" },
       branchId: "b1",
       branchName: "抗反冲击预案",
       active: false,
@@ -148,6 +148,8 @@ export const demoSession: SessionView = {
   height: 20,
   terrain: Array.from({ length: 600 }, () => 0),
   units: [blueUnit, redUnit],
+  contacts: [],
+  viewSide: null,
   events: [
     {
       id: 1,

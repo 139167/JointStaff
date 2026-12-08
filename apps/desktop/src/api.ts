@@ -5,6 +5,9 @@ export const getWorld = (): Promise<SessionView> => invoke("get_world");
 
 export const resetWorld = (): Promise<SessionView> => invoke("reset_world");
 
+export const setView = (side: "all" | "blue" | "red"): Promise<SessionView> =>
+  invoke("set_view", { side });
+
 export const stepWorld = (steps: number): Promise<SessionView> =>
   invoke("step_world", { steps });
 

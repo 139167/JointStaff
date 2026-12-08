@@ -10,6 +10,7 @@ pub mod plan;
 pub mod red;
 pub mod rng;
 pub mod scenario;
+pub mod sensing;
 pub mod tick;
 
 pub use model::*;
@@ -19,4 +20,5 @@ pub use plan::{
 };
 pub use red::step_red;
 pub use scenario::build_demo_world;
+pub use sensing::update_contacts;
 pub use tick::{step_world, verify_determinism};

@@ -27,6 +27,7 @@ pub fn step_world(world: &mut World) {
     crate::plan::activate_due_branches(world);
     apply_commands(world);
     movement(world);
+    crate::sensing::update_contacts(world);
     let shots = collect_shots(world);
     apply_shots(world, shots);
     morale(world);
@@ -229,7 +230,18 @@ fn collect_shots(world: &World) -> Vec<Shot> {
             }
 
             let mut best: Option<(i32, usize)> = None;
-            for (target_unit, enemy) in world.units.iter().enumerate() {
+            for contact in world.contacts(unit.side).values() {
+                if world.tick.saturating_sub(contact.last_seen_tick) > 2 {
+                    continue;
+                }
+                let Some((target_unit, enemy)) = world
+                    .units
+                    .iter()
+                    .enumerate()
+                    .find(|(_, candidate)| candidate.id == contact.unit_id)
+                else {
+                    continue;
+                };
                 if enemy.side == unit.side || !enemy.has_operational() {
                     continue;
                 }
@@ -552,7 +564,7 @@ fn decay_suppression(world: &mut World) {
     }
 }
 
-fn has_line_of_sight(terrain: &[Terrain], from: (i32, i32), to: (i32, i32)) -> bool {
+pub(crate) fn has_line_of_sight(terrain: &[Terrain], from: (i32, i32), to: (i32, i32)) -> bool {
     let (mut x, mut y) = from;
     let (x1, y1) = to;
 
@@ -628,6 +640,30 @@ mod tests {
             event.kind,
             EventKind::Damage | EventKind::Destroyed | EventKind::Casualty
         )));
+    }
+
+    #[test]
+    fn units_do_not_engage_without_contacts() {
+        let mut world = build_demo_world(42);
+        for unit in &mut world.units {
+            for element in &mut unit.elements {
+                element.sensors = SubsystemState::Disabled;
+            }
+        }
+
+        for _ in 0..20 {
+            step_world(&mut world);
+        }
+
+        assert!(world.blue_contacts.is_empty());
+        assert!(world.red_contacts.is_empty());
+        assert!(
+            !world.events.iter().any(|event| matches!(
+                event.kind,
+                EventKind::Damage | EventKind::Casualty | EventKind::Destroyed
+            )),
+            "no sensors, no contacts, no combat"
+        );
     }
 
     #[test]

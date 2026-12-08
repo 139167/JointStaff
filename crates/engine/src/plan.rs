@@ -421,7 +421,7 @@ pub fn demo_plan() -> Plan {
             name: "红方预备队是否投入".to_string(),
             trigger: Trigger {
                 at_tick: None,
-                event: Some("red_reserve".to_string()),
+                event: Some("red_reserve_detected".to_string()),
             },
             branch_id: "b1".to_string(),
         }],
@@ -1045,7 +1045,9 @@ mod tests {
     #[test]
     fn injected_event_activates_branch_before_its_time() {
         let mut world = build_demo_world(42);
-        world.injected_events.insert("red_reserve".to_string());
+        world
+            .injected_events
+            .insert("red_reserve_detected".to_string());
 
         activate_due_branches(&mut world);
         let branch = world.active_branch.as_ref().expect("branch activated");

@@ -88,6 +88,35 @@ impl CrewState {
 }
 
 #[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
+#[serde(rename_all = "lowercase")]
+pub enum ContactQuality {
+    Detected,
+    Identified,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct Contact {
+    pub unit_id: String,
+    pub side: Side,
+    pub x: i32,
+    pub y: i32,
+    pub last_seen_tick: u32,
+    pub quality: ContactQuality,
+}
+
+#[derive(Clone, Debug, Serialize)]
+#[serde(rename_all = "camelCase")]
+pub struct ContactView {
+    pub unit_id: String,
+    pub side: Side,
+    pub x: i32,
+    pub y: i32,
+    pub last_seen_tick: u32,
+    pub quality: ContactQuality,
+}
+
+#[derive(Clone, Copy, Debug, PartialEq, Eq, Serialize)]
 #[serde(rename_all = "snake_case")]
 pub enum Suppression {
     Calm,
@@ -409,6 +438,8 @@ pub struct World {
     pub injected_events: BTreeSet<String>,
     pub signals: BTreeSet<String>,
     pub red_agent: RedAgentState,
+    pub blue_contacts: BTreeMap<String, Contact>,
+    pub red_contacts: BTreeMap<String, Contact>,
 }
 
 impl World {
@@ -427,14 +458,53 @@ impl World {
         }
     }
 
+    pub fn contacts(&self, side: Side) -> &BTreeMap<String, Contact> {
+        match side {
+            Side::Blue => &self.blue_contacts,
+            Side::Red => &self.red_contacts,
+        }
+    }
+
+    pub fn contacts_mut(&mut self, side: Side) -> &mut BTreeMap<String, Contact> {
+        match side {
+            Side::Blue => &mut self.blue_contacts,
+            Side::Red => &mut self.red_contacts,
+        }
+    }
+
     pub fn view(&self) -> SessionView {
+        self.view_for(None)
+    }
+
+    pub fn view_for(&self, view_side: Option<Side>) -> SessionView {
         let start = self.events.len().saturating_sub(200);
         SessionView {
             tick: self.tick,
             width: MAP_W,
             height: MAP_H,
             terrain: self.terrain.iter().map(|t| t.code()).collect(),
-            units: self.units.iter().map(|u| u.view()).collect(),
+            units: self
+                .units
+                .iter()
+                .filter(|unit| view_side.is_none_or(|side| unit.side == side))
+                .map(|unit| unit.view())
+                .collect(),
+            contacts: match view_side {
+                Some(side) => self
+                    .contacts(side)
+                    .values()
+                    .map(|contact| ContactView {
+                        unit_id: contact.unit_id.clone(),
+                        side: contact.side,
+                        x: contact.x,
+                        y: contact.y,
+                        last_seen_tick: contact.last_seen_tick,
+                        quality: contact.quality,
+                    })
+                    .collect(),
+                None => Vec::new(),
+            },
+            view_side,
             events: self.events[start..].iter().map(EventView::from).collect(),
             hash: self.hash.clone(),
             status: self.status,
@@ -478,6 +548,20 @@ impl World {
             self.red_agent.reserve_committed as u8,
             self.rng.state()
         ));
+
+        for (label, contacts) in [("blue", &self.blue_contacts), ("red", &self.red_contacts)] {
+            for contact in contacts.values() {
+                s.push_str(&format!(
+                    "K:{}:{}:{}:{}:{}:{:?}:",
+                    label,
+                    contact.unit_id,
+                    contact.x,
+                    contact.y,
+                    contact.last_seen_tick,
+                    contact.quality
+                ));
+            }
+        }
 
         let mut units: Vec<&Unit> = self.units.iter().collect();
         units.sort_by(|a, b| a.id.cmp(&b.id));
@@ -526,6 +610,8 @@ pub struct SessionView {
     pub height: i32,
     pub terrain: Vec<u8>,
     pub units: Vec<UnitView>,
+    pub contacts: Vec<ContactView>,
+    pub view_side: Option<Side>,
     pub events: Vec<EventView>,
     pub hash: String,
     pub status: RunStatus,
