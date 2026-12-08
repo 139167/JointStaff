@@ -34,6 +34,7 @@ pub fn build_scenario(seed: u64) -> World {
         outcome: None,
         reinforcements_spawned: BTreeSet::new(),
         coa: None,
+        coa_plans: Vec::new(),
     };
 
     world.push_event(
@@ -76,8 +77,10 @@ pub fn apply_plan(world: &mut World, plan: &Plan) {
 
 pub fn build_demo_world(seed: u64) -> World {
     let mut world = build_scenario(seed);
-    let (plan, report) = crate::staff::generate_plan(&world);
-    apply_plan(&mut world, &plan);
+    let generated = crate::staff::generate_plan(&world);
+    let report = generated.report;
+    apply_plan(&mut world, &generated.selected);
+    world.coa_plans = generated.plans;
     world.push_event(
         EventKind::Status,
         format!(

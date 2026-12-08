@@ -44,7 +44,7 @@ npm run tauri build -- --bundles app
 
 结果：30 passed / 0 failed（`cargo test` 约 4.2s，含 4 个方案推演）。
 
-## 4. 界面测试（11 个）
+## 4. 界面测试（13 个）
 
 | 测试 | 证明 |
 |---|---|
@@ -59,16 +59,18 @@ npm run tauri build -- --bundles app
 | 激活分支 | 显示已激活预案、激活时刻与分支任务 |
 | 视角切换 | 切到蓝方后隐藏未被报告的红军单位 |
 | 动态结束 | 显示胜方、结束原因与结束时刻 |
+| 方案预览 | 点候选方案“推演”会调用 load_coa |
+| 方案按钮 | 方案评估列表中每个候选都有推演入口 |
 
 Tauri `invoke` 在测试中被 mock；jsdom 里对 Canvas 和 `ResizeObserver` 做了最小 stub，避免测试依赖真实 WebView。
 
-结果：11 passed / 0 failed（约 1.6s）。
+结果：13 passed / 0 failed（约 2.1s）。
 
 ## 5. 构建与打包
 
 - `npm run build`：`tsc` 通过，Vite 产物约 235KB JS / 11KB CSS；
 - `cargo clippy`：Tauri app 与引擎均通过；
-- `npm run tauri build -- --debug --bundles app`：debug 构建成功（磁盘限制），`JointStaff.app` 约 22.41MB；
+- `npm run tauri build -- --debug --bundles app`：debug 构建成功（磁盘限制），`JointStaff.app` 约 22.44MB；
 - 压缩包：`release/JointStaff-0.1.0-macos-arm64.zip`，`unzip -t` 无错误；
 - 冒烟：`open JointStaff.app` 后进程存活，手动关闭。
 

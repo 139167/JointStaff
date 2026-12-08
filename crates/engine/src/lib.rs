@@ -20,7 +20,7 @@ pub use plan::{
     activate_due_branches, compile, compile_branch, compile_demo, demo_plan,
 };
 pub use red::step_red;
-pub use scenario::build_demo_world;
+pub use scenario::{apply_plan, build_demo_world, build_scenario};
 pub use sensing::update_contacts;
 pub use staff::generate_plan;
 pub use tick::{step_world, verify_determinism};

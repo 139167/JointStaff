@@ -483,6 +483,7 @@ pub struct World {
     pub outcome: Option<Outcome>,
     pub reinforcements_spawned: BTreeSet<Side>,
     pub coa: Option<CoaReport>,
+    pub coa_plans: Vec<crate::plan::Plan>,
 }
 
 impl World {

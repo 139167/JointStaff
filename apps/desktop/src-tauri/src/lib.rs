@@ -2,7 +2,7 @@ use std::sync::Mutex;
 
 use jointstaff_engine::{
     DeterminismReport, EventKind, RunStatus, SessionView, Side, World, activate_due_branches,
-    build_demo_world, step_world as engine_step,
+    apply_plan, build_demo_world, build_scenario, step_world as engine_step,
 };
 use tauri::State;
 
@@ -76,6 +76,32 @@ fn inject_event(state: State<'_, AppState>, key: String) -> SessionView {
 }
 
 #[tauri::command]
+fn load_coa(state: State<'_, AppState>, coa_id: String) -> SessionView {
+    let mut world = state.world.lock().expect("world lock poisoned");
+    let Some(plan) = world
+        .coa_plans
+        .iter()
+        .find(|plan| plan.id == coa_id)
+        .cloned()
+    else {
+        let side = *state.view_side.lock().expect("view lock poisoned");
+        return world.view_for(side);
+    };
+
+    let report = world.coa.clone();
+    let plans = world.coa_plans.clone();
+    let seed = world.seed;
+    let side = *state.view_side.lock().expect("view lock poisoned");
+
+    let mut fresh = build_scenario(seed);
+    apply_plan(&mut fresh, &plan);
+    fresh.coa = report;
+    fresh.coa_plans = plans;
+    *world = fresh;
+    world.view_for(side)
+}
+
+#[tauri::command]
 fn verify_determinism(steps: u32) -> DeterminismReport {
     jointstaff_engine::verify_determinism(DEMO_SEED, steps)
 }
@@ -94,6 +120,7 @@ pub fn run() {
             reset_world,
             step_world,
             inject_event,
+            load_coa,
             verify_determinism
         ])
         .run(tauri::generate_context!())

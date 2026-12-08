@@ -2,7 +2,7 @@ import { render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { describe, expect, it, vi } from "vitest";
 import { PlanPanel } from "./PlanPanel";
-import { demoPlan } from "../test/fixtures";
+import { demoPlan, demoSession } from "../test/fixtures";
 
 describe("PlanPanel", () => {
   it("renders conflicts and a clickable schedule row", async () => {
@@ -40,6 +40,24 @@ describe("PlanPanel", () => {
 
     await user.click(screen.getByRole("button", { name: "注入" }));
     expect(onInject).toHaveBeenCalledWith("red_reserve_detected");
+  });
+
+  it("previews another COA", async () => {
+    const user = userEvent.setup();
+    const onPreviewCoa = vi.fn();
+
+    render(
+      <PlanPanel
+        plan={demoPlan}
+        coa={demoSession.coa}
+        activeBranch={null}
+        onSelectUnit={vi.fn()}
+        onPreviewCoa={onPreviewCoa}
+      />,
+    );
+
+    await user.click(screen.getAllByRole("button", { name: "推演" })[0]);
+    expect(onPreviewCoa).toHaveBeenCalledWith("coa-north");
   });
 
   it("shows the activated branch and its tasks", () => {

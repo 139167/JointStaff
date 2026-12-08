@@ -2,7 +2,7 @@ import { render, screen, waitFor } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import App from "./App";
-import { demoSession, determinismReport } from "./test/fixtures";
+import { demoPlan, demoSession, determinismReport } from "./test/fixtures";
 
 const { invokeMock } = vi.hoisted(() => ({ invokeMock: vi.fn() }));
 
@@ -40,6 +40,11 @@ describe("JointStaff desktop shell", () => {
                 quality: "detected",
               },
             ],
+          });
+        case "load_coa":
+          return Promise.resolve({
+            ...demoSession,
+            plan: { ...demoPlan, id: "coa-north", author: "参谋模型" },
           });
         case "inject_event":
           return Promise.resolve({
@@ -156,6 +161,21 @@ describe("JointStaff desktop shell", () => {
       expect(screen.queryByText("红方第 1 坦克连")).not.toBeInTheDocument();
     });
     expect(screen.getByText("蓝方第 1 坦克排")).toBeInTheDocument();
+  });
+
+  it("loads another COA for a what-if run", async () => {
+    const user = userEvent.setup();
+    render(<App />);
+
+    await screen.findByText("蓝方第 1 坦克排");
+    await user.click(screen.getByRole("button", { name: /计划/ }));
+    await user.click(screen.getAllByRole("button", { name: "推演" })[0]);
+
+    await waitFor(() => {
+      expect(invokeMock).toHaveBeenCalledWith("load_coa", {
+        coaId: "coa-north",
+      });
+    });
   });
 
   it("shows the dynamic end result", async () => {

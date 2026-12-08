@@ -16,3 +16,6 @@ export const verifyDeterminism = (steps: number): Promise<DeterminismReport> =>
 
 export const injectEvent = (key: string): Promise<SessionView> =>
   invoke("inject_event", { key });
+
+export const loadCoa = (coaId: string): Promise<SessionView> =>
+  invoke("load_coa", { coaId });

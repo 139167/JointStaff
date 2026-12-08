@@ -15,6 +15,7 @@ interface Props {
   activeBranch: ActiveBranchView | null;
   onSelectUnit: (id: string) => void;
   onInject?: (key: string) => void;
+  onPreviewCoa?: (id: string) => void;
 }
 
 const TOTAL_MINUTES = 120;
@@ -30,7 +31,14 @@ const CONFLICT_LABEL: Record<string, string> = {
   empty_window: "时间窗为空",
 };
 
-export function PlanPanel({ plan, coa, activeBranch, onSelectUnit, onInject }: Props) {
+export function PlanPanel({
+  plan,
+  coa,
+  activeBranch,
+  onSelectUnit,
+  onInject,
+  onPreviewCoa,
+}: Props) {
   const [selectedTaskId, setSelectedTaskId] = useState<string | null>(null);
 
   if (!plan) {
@@ -65,7 +73,11 @@ export function PlanPanel({ plan, coa, activeBranch, onSelectUnit, onInject }: P
         </span>
       </header>
 
-      <CoaSection coa={coa} />
+      <CoaSection
+        coa={coa}
+        currentPlanId={plan.id}
+        onPreview={onPreviewCoa}
+      />
 
       {plan.conflicts.length > 0 ? (
         <div className="plan-conflicts">
@@ -151,7 +163,15 @@ export function PlanPanel({ plan, coa, activeBranch, onSelectUnit, onInject }: P
   );
 }
 
-function CoaSection({ coa }: { coa: CoaReport | null }) {
+function CoaSection({
+  coa,
+  currentPlanId,
+  onPreview,
+}: {
+  coa: CoaReport | null;
+  currentPlanId: string;
+  onPreview?: (id: string) => void;
+}) {
   if (!coa) return null;
 
   return (
@@ -177,6 +197,14 @@ function CoaSection({ coa }: { coa: CoaReport | null }) {
               {candidate.endedAt}
             </span>
           </div>
+          <button
+            type="button"
+            className="coa-preview"
+            disabled={candidate.id === currentPlanId}
+            onClick={() => onPreview?.(candidate.id)}
+          >
+            {candidate.id === currentPlanId ? "当前" : "推演"}
+          </button>
         </div>
       ))}
     </section>

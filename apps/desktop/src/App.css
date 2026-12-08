@@ -1492,3 +1492,16 @@ button.ghost {
 .coa-row.selected .coa-number {
   color: #f2c14e;
 }
+
+.coa-preview {
+  flex: 0 0 auto;
+  padding: 2px 5px;
+  border-color: rgba(77, 158, 240, 0.3);
+  background: rgba(77, 158, 240, 0.08);
+  color: #9cc9f7;
+  font-size: 8.5px;
+}
+
+.coa-preview:disabled {
+  opacity: 0.45;
+}

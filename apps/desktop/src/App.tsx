@@ -2,6 +2,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import {
   getWorld,
   injectEvent,
+  loadCoa,
   resetWorld,
   setView,
   stepWorld,
@@ -88,6 +89,22 @@ function App() {
       setSelectedUnitId(null);
     } catch (cause: unknown) {
       setError(`切换视角失败：${String(cause)}`);
+    } finally {
+      busyRef.current = false;
+      setBusy(false);
+    }
+  };
+
+  const handlePreviewCoa = async (coaId: string) => {
+    if (busyRef.current) return;
+    busyRef.current = true;
+    setBusy(true);
+    try {
+      setSession(await loadCoa(coaId));
+      setSelectedUnitId(null);
+      setReport(null);
+    } catch (cause: unknown) {
+      setError(`加载方案失败：${String(cause)}`);
     } finally {
       busyRef.current = false;
       setBusy(false);
@@ -314,6 +331,7 @@ function App() {
                 activeBranch={session?.activeBranch ?? null}
                 onSelectUnit={setSelectedUnitId}
                 onInject={(key) => void handleInject(key)}
+                onPreviewCoa={(id) => void handlePreviewCoa(id)}
               />
             </div>
           )}

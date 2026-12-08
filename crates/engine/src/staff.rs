@@ -25,7 +25,13 @@ struct Metrics {
     conflicts: usize,
 }
 
-pub fn generate_plan(base: &World) -> (Plan, CoaReport) {
+pub struct GeneratedCoas {
+    pub selected: Plan,
+    pub report: CoaReport,
+    pub plans: Vec<Plan>,
+}
+
+pub fn generate_plan(base: &World) -> GeneratedCoas {
     let tactics = tactics();
     let mut candidates: Vec<(Tactic, Plan, Metrics)> = Vec::new();
 
@@ -40,6 +46,7 @@ pub fn generate_plan(base: &World) -> (Plan, CoaReport) {
     let selected_index = 0;
     let selected = candidates[selected_index].1.clone();
     let selected_score = candidates[selected_index].2.score;
+    let plans: Vec<Plan> = candidates.iter().map(|(_, plan, _)| plan.clone()).collect();
 
     let evaluations = candidates
         .iter()
@@ -64,7 +71,11 @@ pub fn generate_plan(base: &World) -> (Plan, CoaReport) {
         candidates: evaluations,
     };
 
-    (selected, report)
+    GeneratedCoas {
+        selected,
+        report,
+        plans,
+    }
 }
 
 fn tactics() -> Vec<Tactic> {
@@ -424,7 +435,9 @@ mod tests {
     #[test]
     fn staff_generates_multiple_coas_and_selects_one() {
         let base = build_scenario(42);
-        let (plan, report) = generate_plan(&base);
+        let generated = generate_plan(&base);
+        let plan = &generated.selected;
+        let report = &generated.report;
 
         assert_eq!(report.candidates.len(), 4);
         assert_eq!(report.selected, plan.id);
@@ -448,8 +461,10 @@ mod tests {
     #[test]
     fn staff_selection_is_deterministic() {
         let base = build_scenario(42);
-        let (plan_a, report_a) = generate_plan(&base);
-        let (plan_b, report_b) = generate_plan(&base);
+        let a = generate_plan(&base);
+        let b = generate_plan(&base);
+        let (plan_a, report_a) = (&a.selected, &a.report);
+        let (plan_b, report_b) = (&b.selected, &b.report);
 
         assert_eq!(plan_a.id, plan_b.id);
         assert_eq!(report_a.selected_score, report_b.selected_score);
